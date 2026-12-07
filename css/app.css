@@ -292,3 +292,42 @@ h1 {
   pointer-events: none;
 }
 .toast.visible { opacity: 1; transform: none; }
+
+/* ---------- Respaldo ---------- */
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  scroll-margin-top: 16px;
+}
+.seccion h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.seccion p { margin: 0; }
+.seccion__estado { font-size: 15px; font-weight: 600; }
+.seccion__nota { font-size: 13px; color: var(--texto-suave); }
+.aviso-fuerte { font-weight: 600; color: #9C3A26; }
+.hoja .ficha { margin-bottom: 12px; }
+
+.banner-respaldo {
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border: 1px solid #E8D4A6;
+  border-radius: 12px;
+  background: #FBEFD5;
+  color: #8A5A00;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+.banner-respaldo::after { content: ' →'; }
+.banner-respaldo:focus-visible { outline: 2px solid var(--bosque); outline-offset: 2px; }

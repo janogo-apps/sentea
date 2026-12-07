@@ -29,11 +29,13 @@
 
   <main>
     <section id="tab-hoy" class="panel" aria-labelledby="h-hoy">
+      <button type="button" class="banner-respaldo" data-ir-respaldo hidden></button>
       <h1 id="h-hoy">Hoy</h1>
       <p class="sub">Clase de los jueves, 19:00</p>
       <div class="empty">Aquí irá la asistencia del día.</div>
     </section>
     <section id="tab-alumnos" class="panel" aria-labelledby="h-alumnos" hidden>
+      <button type="button" class="banner-respaldo" data-ir-respaldo hidden></button>
       <h1 id="h-alumnos">Alumnos</h1>
       <p class="sub" id="alumnos-sub">Cada uno con su propio ciclo</p>
       <button type="button" class="btn btn--primario" id="btn-agregar">Agregar alumno</button>
@@ -55,6 +57,15 @@
       <h1 id="h-resumen">Resumen</h1>
       <p class="sub">Asistencia y cobros del mes</p>
       <div class="empty">Aún no hay datos.</div>
+
+      <div class="seccion" id="respaldo" aria-labelledby="h-respaldo">
+        <h2 id="h-respaldo">Respaldo</h2>
+        <p class="seccion__estado">Último respaldo: <span id="respaldo-ultimo">Nunca</span></p>
+        <p class="seccion__nota">Los datos viven solo en este teléfono. Exporta un respaldo y guárdalo en Archivos o iCloud Drive, o envíatelo por WhatsApp.</p>
+        <button type="button" class="btn btn--primario" id="btn-exportar">Exportar respaldo</button>
+        <button type="button" class="btn" id="btn-importar">Importar respaldo</button>
+        <input type="file" id="input-importar" accept=".json,application/json" hidden>
+      </div>
     </section>
   </main>
 

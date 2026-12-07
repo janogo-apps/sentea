@@ -1,3 +1,5 @@
+import { fechaLocal } from './fechas.js';
+
 // Alumnos: validación, normalización y operaciones. Módulo puro (sin DOM ni storage).
 // Las operaciones no mutan: devuelven { estado, alumno, advertencias }.
 
@@ -57,11 +59,6 @@ function advertenciasDe(estado, alumno) {
   if (!alumno.activo) return [];
   const otro = buscarTelefonoDuplicado(estado, alumno.telefono, alumno.id);
   return otro ? [`Ya hay otro alumno activo con este teléfono (${otro.nombre}).`] : [];
-}
-
-export function fechaLocal(d = new Date()) {
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 function nuevoId() {

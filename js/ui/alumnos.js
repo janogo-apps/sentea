@@ -1,5 +1,5 @@
 // Pestaña Alumnos: lista, formulario, detalle.
-import { h, toast } from './dom.js';
+import { h, toast, mostrarHoja, cerrarHoja, tituloHoja as titulo } from './dom.js';
 import * as storage from '../storage.js';
 import {
   agregarAlumno, editarAlumno, desactivarAlumno, reactivarAlumno, listarAlumnos,
@@ -8,12 +8,11 @@ import {
 import { ALUMNOS_DEMO } from '../demo.js';
 
 const $ = (id) => document.getElementById(id);
-const hoja = () => $('hoja');
 
 export function iniciarAlumnos() {
   $('btn-agregar').addEventListener('click', () => abrirFormulario());
   $('chk-inactivos').addEventListener('change', render);
-  hoja().addEventListener('click', (e) => { if (e.target === hoja()) cerrarHoja(); });
+  document.addEventListener('sentea:cambio', render);
 
   if (new URLSearchParams(location.search).get('demo') === '1') {
     const btn = $('btn-demo');
@@ -48,22 +47,6 @@ function tarjeta(a) {
       h('span', { class: 'tarjeta__det' }, det)
     )
   );
-}
-
-// ---------- Hoja ----------
-function mostrarHoja(...contenido) {
-  const d = hoja();
-  d.replaceChildren(...contenido.filter((c) => c != null && c !== false));
-  if (!d.open) d.showModal();
-  d.scrollTop = 0;
-}
-
-function cerrarHoja() {
-  if (hoja().open) hoja().close();
-}
-
-function titulo(texto) {
-  return h('h2', { id: 'hoja-titulo' }, texto);
 }
 
 // ---------- Formulario ----------

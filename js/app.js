@@ -2,6 +2,8 @@
 import * as storage from './storage.js';
 import { iniciarAlumnos } from './ui/alumnos.js';
 import { toast } from './ui/dom.js';
+import { iniciarTabs } from './ui/tabs.js';
+import { iniciarRespaldo } from './ui/respaldo.js';
 
 const MARCA_ACTUALIZACION = 'sentea:recarga-por-actualizacion';
 
@@ -15,23 +17,6 @@ function iniciarSplash() {
   splash.addEventListener('animationend', (e) => { if (e.animationName === 'splash-salida') quitar(); });
   splash.addEventListener('pointerdown', quitar);
   setTimeout(quitar, 2500); // respaldo por si no se dispara animationend
-}
-
-// ---------- Pestañas ----------
-const TABS = ['hoy', 'alumnos', 'pagos', 'resumen'];
-
-function showTab(name) {
-  if (!TABS.includes(name)) name = 'hoy';
-  for (const id of TABS) {
-    const panel = document.getElementById('tab-' + id);
-    const btn = document.querySelector(`[data-tab="${id}"]`);
-    const on = id === name;
-    panel.hidden = !on;
-    if (on) btn.setAttribute('aria-current', 'page');
-    else btn.removeAttribute('aria-current');
-  }
-  if (location.hash !== '#' + name) history.replaceState(null, '', location.pathname + location.search + '#' + name);
-  document.querySelector('main').scrollTop = 0;
 }
 
 // ---------- Service worker y actualización automática ----------
@@ -69,10 +54,7 @@ const { error } = storage.cargar();
 if (error) toast('No se pudieron leer los datos guardados; se respaldaron aparte. ' + error.message, 8000);
 navigator.storage?.persist?.().catch(() => {});
 
-document.querySelector('.tabbar').addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-tab]');
-  if (btn) showTab(btn.dataset.tab);
-});
-showTab(location.hash.slice(1));
+iniciarTabs();
 iniciarAlumnos();
+iniciarRespaldo();
 iniciarServiceWorker();

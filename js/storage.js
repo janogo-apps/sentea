@@ -42,5 +42,31 @@ export function actualizar(fn) {
     estado = anterior;
     throw new Error('No se pudo guardar en este dispositivo: ' + e.message);
   }
+  avisarCambio();
   return res;
+}
+
+function avisarCambio() {
+  document.dispatchEvent(new CustomEvent('sentea:cambio'));
+}
+
+export const CLAVE_ANTES_DE_IMPORTAR = `${CLAVE}:antes-de-importar`;
+
+// Reemplaza todo el estado (importación). Antes guarda una copia de los datos actuales.
+// Si algo falla, no se toca nada.
+export function reemplazarConCopia(nuevo) {
+  const anterior = estado;
+  try {
+    localStorage.setItem(CLAVE_ANTES_DE_IMPORTAR, serializar(anterior));
+  } catch (e) {
+    throw new Error('No se pudo guardar la copia de seguridad previa; no se importó nada. ' + e.message);
+  }
+  estado = nuevo;
+  try {
+    guardar();
+  } catch (e) {
+    estado = anterior;
+    throw new Error('No se pudo guardar en este dispositivo; no se importó nada. ' + e.message);
+  }
+  avisarCambio();
 }

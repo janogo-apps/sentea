@@ -20,3 +20,26 @@ export function toast(mensaje, ms = 3000) {
   clearTimeout(timerToast);
   timerToast = setTimeout(() => el.classList.remove('visible'), ms);
 }
+
+// ---------- Hoja inferior (<dialog id="hoja">) ----------
+const hoja = () => document.getElementById('hoja');
+let hojaIniciada = false;
+
+export function mostrarHoja(...contenido) {
+  const d = hoja();
+  if (!hojaIniciada) {
+    d.addEventListener('click', (e) => { if (e.target === d) cerrarHoja(); });
+    hojaIniciada = true;
+  }
+  d.replaceChildren(...contenido.flat().filter((c) => c != null && c !== false));
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+
+export function cerrarHoja() {
+  if (hoja().open) hoja().close();
+}
+
+export function tituloHoja(texto) {
+  return h('h2', { id: 'hoja-titulo' }, texto);
+}
