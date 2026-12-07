@@ -1,10 +1,16 @@
 // Subir CACHE_VERSION cada vez que cambie un archivo del shell.
-const CACHE_VERSION = 'sentea-v1';
+const CACHE_VERSION = 'sentea-v2';
 const SHELL = [
   './',
   './index.html',
   './css/app.css',
   './js/app.js',
+  './js/storage.js',
+  './js/demo.js',
+  './js/logic/store.js',
+  './js/logic/alumnos.js',
+  './js/ui/dom.js',
+  './js/ui/alumnos.js',
   './manifest.webmanifest',
   './img/sentea_logo.jpeg',
   './icons/icon-192.png',
@@ -14,7 +20,10 @@ const SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE_VERSION)
+      // cache: 'reload' evita copiar al cache nuevo archivos viejos de la cache HTTP.
+      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 

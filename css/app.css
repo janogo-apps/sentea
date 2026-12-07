@@ -101,3 +101,194 @@ h1 {
   border-top-color: var(--bosque);
 }
 .tabbar button:focus-visible { outline: 2px solid var(--bosque); outline-offset: -4px; }
+
+/* ---------- Animación de inicio ---------- */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--salvia);
+  animation: splash-salida 300ms ease-in 1200ms forwards;
+}
+/* El logo es cuadrado con fondo #CEDED4; la palabra ocupa ~70% del ancho de la imagen.
+   Con 57vw la palabra visible queda en ~40% del ancho de la pantalla. */
+.splash__logo {
+  width: min(57vw, 360px);
+  height: auto;
+  aspect-ratio: 1134 / 1150;
+  animation: logo-entrada 900ms ease-out both;
+}
+@keyframes logo-entrada {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-salida {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash__logo { animation: none; }
+  .splash { animation: splash-salida 1ms linear 800ms forwards; }
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--bosque);
+  background: transparent;
+  color: var(--bosque);
+  font-size: 15px;
+  font-weight: 600;
+}
+.btn--primario { border-color: var(--bosque); background: var(--bosque); color: var(--fondo); }
+.btn--peligro { border-color: #9C3A26; color: #9C3A26; }
+.btn--peligro.btn--primario { background: #9C3A26; color: #fff; }
+.btn:focus-visible, .tarjeta:focus-visible, .btn-discreto:focus-visible { outline: 2px solid var(--bosque); outline-offset: 2px; }
+.btn-discreto {
+  align-self: center;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--texto-suave);
+  text-decoration: underline;
+}
+
+/* ---------- Interruptor ---------- */
+.interruptor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  font-size: 15px;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.interruptor__pista {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: #BFD0C5;
+  transition: background 150ms;
+}
+.interruptor__pista::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+  transition: transform 150ms;
+}
+.interruptor input:checked + .interruptor__pista { background: var(--bosque); }
+.interruptor input:checked + .interruptor__pista::after { transform: translateX(18px); }
+.interruptor input:focus-visible + .interruptor__pista { outline: 2px solid var(--bosque); outline-offset: 2px; }
+
+/* ---------- Lista de alumnos ---------- */
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tarjeta {
+  width: 100%;
+  min-height: var(--tap);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+}
+.tarjeta__fila { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tarjeta__nombre { font-size: 16px; font-weight: 600; }
+.tarjeta__det { font-size: 14px; color: var(--texto-suave); overflow-wrap: anywhere; }
+.tarjeta--inactiva { opacity: .55; background: #F8FAF9; }
+.etiqueta { flex: none; font-size: 13px; color: var(--texto-suave); }
+.chip {
+  display: inline-block;
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #E4EAE6;
+  color: var(--texto-suave);
+}
+
+/* ---------- Hoja (dialog) ---------- */
+.hoja {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--fondo);
+  color: var(--bosque);
+  overflow-y: auto;
+}
+.hoja::backdrop { background: rgba(49, 62, 53, .45); }
+.hoja h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.hoja p { margin: 0 0 12px; }
+.acciones { display: flex; gap: 8px; margin-top: 16px; }
+.acciones .btn { flex: 1; }
+.acciones--columna { flex-direction: column; }
+
+.campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.campo label { font-size: 14px; font-weight: 600; }
+.campo .opcional { font-weight: 400; color: var(--texto-suave); }
+.campo input {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid #BFD0C5;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--bosque);
+  font: inherit;
+  font-size: 16px; /* 16px evita el zoom automático en iOS */
+}
+.campo input:focus { outline: 2px solid var(--bosque); outline-offset: 0; border-color: var(--bosque); }
+.campo input[aria-invalid="true"] { border-color: #9C3A26; }
+.campo__error { font-size: 13px; color: #9C3A26; }
+.campo__aviso { font-size: 13px; color: #8A5A00; }
+.campo__error:empty, .campo__aviso:empty { display: none; }
+
+.ficha { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 15px; }
+.ficha dt { color: var(--texto-suave); }
+.ficha dd { margin: 0; overflow-wrap: anywhere; }
+.ficha a { color: inherit; }
+
+/* ---------- Aviso breve ---------- */
+.toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 50;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bosque);
+  color: var(--fondo);
+  font-size: 14px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 200ms, transform 200ms;
+  pointer-events: none;
+}
+.toast.visible { opacity: 1; transform: none; }

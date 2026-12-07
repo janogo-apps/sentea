@@ -1,0 +1,76 @@
+// Estado de la app y su esquema versionado. Módulo puro: sin DOM ni storage.
+
+export const SCHEMA_VERSION = 1;
+
+export const CONFIG_POR_DEFECTO = Object.freeze({
+  precioCiclo: 34000,
+  precioSuelta: 10000,
+  precioPrueba: 10000
+});
+
+const COLECCIONES = ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos', 'reservasPrueba'];
+
+export function crearEstadoVacio() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    alumnos: [],
+    ciclos: [],
+    sesiones: [],
+    asistencias: [],
+    pagos: [],
+    reservasPrueba: [],
+    config: { ...CONFIG_POR_DEFECTO },
+    meta: { ultimoRespaldo: null }
+  };
+}
+
+// MIGRACIONES[n] recibe un estado vN y devuelve uno vN+1.
+// Al subir SCHEMA_VERSION, agregar aquí el paso correspondiente (y su test).
+const MIGRACIONES = {};
+
+export function migrar(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Los datos no tienen un formato válido.');
+  }
+  const v = data.schemaVersion;
+  if (!Number.isInteger(v) || v < 1) {
+    throw new Error(`Versión de datos desconocida: ${JSON.stringify(v)}.`);
+  }
+  if (v > SCHEMA_VERSION) {
+    throw new Error(`Los datos son de una versión más nueva (v${v}) que esta app (v${SCHEMA_VERSION}). Actualiza la app.`);
+  }
+  let actual = structuredClone(data);
+  for (let n = v; n < SCHEMA_VERSION; n++) {
+    const paso = MIGRACIONES[n];
+    if (!paso) throw new Error(`Falta la migración de v${n} a v${n + 1}.`);
+    actual = paso(actual);
+    actual.schemaVersion = n + 1;
+  }
+  return completar(actual);
+}
+
+// Asegura que existan todas las claves del esquema actual.
+function completar(e) {
+  const base = crearEstadoVacio();
+  for (const k of COLECCIONES) {
+    if (e[k] === undefined) e[k] = base[k];
+    else if (!Array.isArray(e[k])) throw new Error(`El campo "${k}" debe ser una lista.`);
+  }
+  e.config = { ...base.config, ...(e.config ?? {}) };
+  e.meta = { ...base.meta, ...(e.meta ?? {}) };
+  return e;
+}
+
+export function serializar(estado) {
+  return JSON.stringify(estado);
+}
+
+export function deserializar(texto) {
+  let data;
+  try {
+    data = JSON.parse(texto);
+  } catch {
+    throw new Error('Los datos guardados no son JSON válido.');
+  }
+  return migrar(data);
+}

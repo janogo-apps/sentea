@@ -19,6 +19,10 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <div id="splash" class="splash" aria-hidden="true">
+    <img src="img/sentea_logo.jpeg" alt="" class="splash__logo">
+  </div>
+
   <header class="appbar">
     <img src="img/sentea_logo.jpeg" alt="Sentea" class="appbar__logo">
   </header>
@@ -31,8 +35,16 @@
     </section>
     <section id="tab-alumnos" class="panel" aria-labelledby="h-alumnos" hidden>
       <h1 id="h-alumnos">Alumnos</h1>
-      <p class="sub">Cada uno con su propio ciclo</p>
-      <div class="empty">Aún no hay alumnos.</div>
+      <p class="sub" id="alumnos-sub">Cada uno con su propio ciclo</p>
+      <button type="button" class="btn btn--primario" id="btn-agregar">Agregar alumno</button>
+      <label class="interruptor">
+        <input type="checkbox" role="switch" id="chk-inactivos">
+        <span class="interruptor__pista" aria-hidden="true"></span>
+        <span>Mostrar inactivos</span>
+      </label>
+      <ul class="lista" id="lista-alumnos" aria-label="Alumnos"></ul>
+      <div class="empty" id="alumnos-vacio" hidden>Aún no hay alumnos. Toca «Agregar alumno» para crear el primero.</div>
+      <button type="button" class="btn-discreto" id="btn-demo" hidden>Cargar datos de prueba</button>
     </section>
     <section id="tab-pagos" class="panel" aria-labelledby="h-pagos" hidden>
       <h1 id="h-pagos">Pagos</h1>
@@ -52,6 +64,9 @@
     <button type="button" data-tab="pagos">Pagos</button>
     <button type="button" data-tab="resumen">Resumen</button>
   </nav>
+
+  <dialog id="hoja" class="hoja" aria-labelledby="hoja-titulo"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="js/app.js" type="module"></script>
 </body>
