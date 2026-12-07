@@ -8,6 +8,11 @@ pendientes:
   - En el iPhone (F4), revisar Resumen (mes actual y anterior)
   - En el iPhone (F4), reservar una clase de prueba para un alumno ficticio
   - En el iPhone (F4), otorgarse una recuperación y quitarla
+  - En el iPhone (F5), comprobar que los datos actuales migraron
+  - En el iPhone (F5), confirmarse para el 10-dic
+  - En el iPhone (F5), justificar con una nota y ver que el ciclo se alarga
+  - En el iPhone (F5), quitar la justificación
+  - En el iPhone (F5), ver el banner de confirmación
   - v2, mensaje de cobro por WhatsApp
   - v2, notas por alumno
   - v2, lista de espera
@@ -23,3 +28,4 @@ pendientes:
 - 2026-12-07 — F3: pestaña Pagos (cobrado del mes por medio, por cobrar, grupos vencido/pendiente/pagado/gratis), registrar y anular pago desde Pagos, Hoy y el detalle del alumno; clase de prueba gratis con migración 10000→0 (una sola vez); cache sentea-v5.
 - 2026-12-07 — F4: MVP completo. Pestaña Resumen (clases realizadas, asistencia promedio, cobrado, por cobrar, más constantes e inasistencias), reserva de clase de prueba desde Hoy, recuperación excepcional con corrimiento del ciclo siguiente, test de humo de la interfaz (`npm run humo`); cache sentea-v6.
 - 2026-12-07 — Verificaciones de F1–F3 validadas en el iPhone: instalación, offline, alumnos, respaldo exportar/importar, ciclos, suspensión y pagos.
+- 2026-12-07 — F5: confirmación previa de asistencia (sin confirmar, confirmado, no asiste, justificado con nota que otorga una recuperación con cascada), aviso «Pendiente: confirmar» en Hoy y Alumnos, Resumen con los nuevos estados; esquema v2 con migración de datos y respaldos v1; cache sentea-v7.
