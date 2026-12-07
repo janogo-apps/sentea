@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sentea</title>
+  <meta name="description" content="Asistencia, pagos y agenda de la clase de yoga.">
+  <meta name="theme-color" content="#CEDED4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sentea">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="appbar">
+    <img src="img/sentea_logo.jpeg" alt="Sentea" class="appbar__logo">
+  </header>
+
+  <main>
+    <section id="tab-hoy" class="panel" aria-labelledby="h-hoy">
+      <h1 id="h-hoy">Hoy</h1>
+      <p class="sub">Clase de los jueves, 19:00</p>
+      <div class="empty">Aquí irá la asistencia del día.</div>
+    </section>
+    <section id="tab-alumnos" class="panel" aria-labelledby="h-alumnos" hidden>
+      <h1 id="h-alumnos">Alumnos</h1>
+      <p class="sub">Cada uno con su propio ciclo</p>
+      <div class="empty">Aún no hay alumnos.</div>
+    </section>
+    <section id="tab-pagos" class="panel" aria-labelledby="h-pagos" hidden>
+      <h1 id="h-pagos">Pagos</h1>
+      <p class="sub">Ciclo de 4 clases · se paga antes de empezar</p>
+      <div class="empty">Aún no hay pagos.</div>
+    </section>
+    <section id="tab-resumen" class="panel" aria-labelledby="h-resumen" hidden>
+      <h1 id="h-resumen">Resumen</h1>
+      <p class="sub">Asistencia y cobros del mes</p>
+      <div class="empty">Aún no hay datos.</div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Secciones">
+    <button type="button" data-tab="hoy" aria-current="page">Hoy</button>
+    <button type="button" data-tab="alumnos">Alumnos</button>
+    <button type="button" data-tab="pagos">Pagos</button>
+    <button type="button" data-tab="resumen">Resumen</button>
+  </nav>
+
+  <script src="js/app.js" type="module"></script>
+</body>
+</html>
