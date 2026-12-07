@@ -3,16 +3,10 @@ proyecto: sentea
 estado: activo
 ultima_actualizacion: "2026-12-07"
 repo: janogo-apps/sentea
-proximo_hito: "Entrega a la profesora"
+proximo_hito: "Feedback de la profesora tras la entrega"
 pendientes:
-  - En el iPhone (F4), revisar Resumen (mes actual y anterior)
-  - En el iPhone (F4), reservar una clase de prueba para un alumno ficticio
-  - En el iPhone (F4), otorgarse una recuperación y quitarla
-  - En el iPhone (F5), comprobar que los datos actuales migraron
-  - En el iPhone (F5), confirmarse para el 10-dic
-  - En el iPhone (F5), justificar con una nota y ver que el ciclo se alarga
-  - En el iPhone (F5), quitar la justificación
-  - En el iPhone (F5), ver el banner de confirmación
+  - OK del logo por la profesora
+  - Feedback de la profesora
   - v2, mensaje de cobro por WhatsApp
   - v2, notas por alumno
   - v2, lista de espera
@@ -29,3 +23,4 @@ pendientes:
 - 2026-12-07 — F4: MVP completo. Pestaña Resumen (clases realizadas, asistencia promedio, cobrado, por cobrar, más constantes e inasistencias), reserva de clase de prueba desde Hoy, recuperación excepcional con corrimiento del ciclo siguiente, test de humo de la interfaz (`npm run humo`); cache sentea-v6.
 - 2026-12-07 — Verificaciones de F1–F3 validadas en el iPhone: instalación, offline, alumnos, respaldo exportar/importar, ciclos, suspensión y pagos.
 - 2026-12-07 — F5: confirmación previa de asistencia (sin confirmar, confirmado, no asiste, justificado con nota que otorga una recuperación con cascada), aviso «Pendiente: confirmar» en Hoy y Alumnos, Resumen con los nuevos estados; esquema v2 con migración de datos y respaldos v1; cache sentea-v7.
+- 2026-12-07 — Pruebas F4 y F5 validadas en iPhone. MVP entregado a la profesora (https://janogo-apps.github.io/sentea/)
