@@ -5,8 +5,8 @@ import { crearEstadoVacio, migrar, serializar, deserializar, SCHEMA_VERSION } fr
 test('estado vacío tiene el esquema v1 con config por defecto', () => {
   const e = crearEstadoVacio();
   assert.equal(e.schemaVersion, 1);
-  assert.deepEqual(e.config, { precioCiclo: 34000, precioSuelta: 10000, precioPrueba: 10000 });
-  assert.deepEqual(e.meta, { ultimoRespaldo: null });
+  assert.deepEqual(e.config, { precioCiclo: 34000, precioSuelta: 10000, precioPrueba: 0 });
+  assert.deepEqual(e.meta, { ultimoRespaldo: null, pruebaGratisMigrada: true });
   for (const k of ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos', 'reservasPrueba']) assert.deepEqual(e[k], []);
 });
 
@@ -29,7 +29,7 @@ test('migrar v1 completa claves faltantes sin perder datos ni mutar la entrada',
   assert.deepEqual(r.alumnos, [{ id: 'a' }]);
   assert.deepEqual(r.pagos, []);
   assert.equal(r.config.precioCiclo, 40000);
-  assert.equal(r.config.precioPrueba, 10000);
+  assert.equal(r.config.precioPrueba, 0);
   assert.equal(entrada.pagos, undefined);
 });
 

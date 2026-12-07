@@ -70,7 +70,9 @@ export function cicloVigente(estado, alumnoId, fecha) {
 }
 
 // pagos: lista de { cicloId, ... }. hoy: "YYYY-MM-DD".
+// 'gratis' (precio 0) | 'pagado' | 'pendiente' (hoy <= primer jueves efectivo) | 'vencido'
 export function estadoPago(ciclo, pagos, hoy, suspendidos) {
+  if (ciclo.precio === 0) return 'gratis';
   if (pagos.some((p) => p.cicloId === ciclo.id)) return 'pagado';
   return hoy <= primerJuevesEfectivo(ciclo, suspendidos) ? 'pendiente' : 'vencido';
 }

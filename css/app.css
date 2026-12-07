@@ -460,3 +460,47 @@ h1 {
   font: inherit;
   font-size: 16px;
 }
+
+/* ---------- Pagos ---------- */
+.semana__titulo { font-size: 16px; font-weight: 600; }
+.semana__hoy { align-self: center; }
+.totales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.total { padding: 12px 14px; background: #fff; border: 1px solid var(--borde); border-radius: 14px; }
+.total__titulo { font-size: 13px; color: var(--texto-suave); }
+.total__monto { margin: 2px 0 4px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.total__det { font-size: 12px; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.total__det--vencido { color: #9C3A26; font-weight: 600; }
+
+.grupo { display: flex; flex-direction: column; gap: 8px; }
+.grupo__titulo { margin: 8px 0 0; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+.grupo--vencido .grupo__titulo { color: #9C3A26; }
+.grupo--vencido .tarjeta { border-color: #E9B8AA; background: #FDF6F4; }
+.grupo--plegable summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; }
+.grupo--plegable[open] { gap: 8px; }
+div.tarjeta { cursor: default; }
+
+.monto { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.campo__etiqueta { font-size: 14px; font-weight: 600; }
+.medios { display: flex; gap: 8px; }
+.opcion-medio {
+  flex: 1;
+  min-height: 56px;
+  border-radius: 12px;
+  border: 1px solid #BFD0C5;
+  background: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+.opcion-medio[aria-pressed="true"] { border-color: var(--bosque); background: var(--bosque); color: var(--fondo); }
+.opcion-medio:focus-visible { outline: 2px solid var(--bosque); outline-offset: 2px; }
+.bloque .btn { margin-top: 4px; }
+.historial__acciones { display: flex; align-items: center; gap: 8px; flex: none; }
+.btn-chico {
+  min-height: var(--tap);
+  padding: 0 10px;
+  border: 1px solid var(--bosque);
+  border-radius: 10px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+}

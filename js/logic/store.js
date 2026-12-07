@@ -5,7 +5,7 @@ export const SCHEMA_VERSION = 1;
 export const CONFIG_POR_DEFECTO = Object.freeze({
   precioCiclo: 34000,
   precioSuelta: 10000,
-  precioPrueba: 10000
+  precioPrueba: 0 // clase de prueba gratis
 });
 
 const COLECCIONES = ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos', 'reservasPrueba'];
@@ -20,7 +20,7 @@ export function crearEstadoVacio() {
     pagos: [],
     reservasPrueba: [],
     config: { ...CONFIG_POR_DEFECTO },
-    meta: { ultimoRespaldo: null }
+    meta: { ultimoRespaldo: null, pruebaGratisMigrada: true }
   };
 }
 
@@ -46,7 +46,24 @@ export function migrar(data) {
     actual = paso(actual);
     actual.schemaVersion = n + 1;
   }
-  return completar(actual);
+  return completar(pruebaGratis(actual));
+}
+
+// F3: la clase de prueba pasa a ser gratis (sin cambiar schemaVersion).
+// El precio anterior por defecto (10000) pasa a 0 en config y en los ciclos de prueba sin pago.
+// Se aplica una sola vez (meta.pruebaGratisMigrada), para no pisar un precio que se configure después.
+export const PRECIO_PRUEBA_ANTERIOR = 10000;
+
+function pruebaGratis(e) {
+  if (e.meta?.pruebaGratisMigrada) return e;
+  if (e.config?.precioPrueba === PRECIO_PRUEBA_ANTERIOR) e.config.precioPrueba = 0;
+  if (Array.isArray(e.ciclos)) {
+    const pagados = new Set((Array.isArray(e.pagos) ? e.pagos : []).map((p) => p.cicloId));
+    e.ciclos = e.ciclos.map((c) =>
+      c?.tipo === 'prueba' && c.precio === PRECIO_PRUEBA_ANTERIOR && !pagados.has(c.id) ? { ...c, precio: 0 } : c);
+  }
+  e.meta = { ...(e.meta ?? {}), pruebaGratisMigrada: true };
+  return e;
 }
 
 // Asegura que existan todas las claves del esquema actual.

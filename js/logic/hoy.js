@@ -34,13 +34,13 @@ export function vistaJueves(estado, fecha, hoy) {
   for (const f of filas) {
     const nombre = f.alumno.nombre;
     if (f.pago === 'pendiente' && f.n === 1) {
-      alertas.push({ tipo: 'pagar', etiqueta: 'Pagar hoy', alumnoId: f.alumno.id, texto: `${nombre} empieza ciclo nuevo, pago pendiente` });
+      alertas.push({ tipo: 'pagar', etiqueta: 'Pagar hoy', alumnoId: f.alumno.id, cicloId: f.ciclo.id, texto: `${nombre} empieza ciclo nuevo, pago pendiente` });
     }
     if (f.pago === 'vencido') {
-      alertas.push({ tipo: 'vencido', etiqueta: 'Pago vencido', alumnoId: f.alumno.id, texto: `${nombre} tiene el ciclo en curso sin pago` });
+      alertas.push({ tipo: 'vencido', etiqueta: 'Pago vencido', alumnoId: f.alumno.id, cicloId: f.ciclo.id, texto: `${nombre} tiene el ciclo en curso sin pago` });
     }
     if (f.n === f.total && !f.tieneSiguiente) {
-      alertas.push({ tipo: 'renovar', etiqueta: 'Última clase: renovar', alumnoId: f.alumno.id, texto: `${nombre} cierra su ciclo este jueves (${f.etiqueta.toLowerCase()})` });
+      alertas.push({ tipo: 'renovar', etiqueta: 'Última clase: renovar', alumnoId: f.alumno.id, cicloId: f.ciclo.id, texto: `${nombre} cierra su ciclo este jueves (${f.etiqueta.toLowerCase()})` });
     }
   }
   if (!suspendido) {

@@ -5,6 +5,7 @@ import { toast } from './ui/dom.js';
 import { iniciarTabs } from './ui/tabs.js';
 import { iniciarRespaldo } from './ui/respaldo.js';
 import { iniciarHoy } from './ui/hoy.js';
+import { iniciarPagos } from './ui/pagos.js';
 
 const MARCA_ACTUALIZACION = 'sentea:recarga-por-actualizacion';
 
@@ -58,5 +59,6 @@ navigator.storage?.persist?.().catch(() => {});
 iniciarTabs();
 iniciarAlumnos();
 iniciarHoy();
+iniciarPagos();
 iniciarRespaldo();
 iniciarServiceWorker();

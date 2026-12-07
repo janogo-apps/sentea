@@ -128,7 +128,7 @@ export function abrirDetalle(id) {
       h('dt', {}, 'Correo'), h('dd', {}, a.correo || '—'),
       h('dt', {}, 'Alta'), h('dd', {}, `${d}-${m}-${y}`)
     ),
-    seccionCiclos(a),
+    seccionCiclos(a, { volver: () => abrirDetalle(a.id) }),
     h('div', { class: 'acciones acciones--columna' },
       a.activo ? h('button', { type: 'button', class: 'btn btn--primario', onclick: () => abrirNuevoCiclo(a, () => abrirDetalle(a.id)) }, 'Nuevo ciclo') : null,
       h('button', { type: 'button', class: 'btn', onclick: () => abrirFormulario(a) }, 'Editar'),

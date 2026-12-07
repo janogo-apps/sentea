@@ -65,3 +65,25 @@ export function fechaCorta(s) {
   const [, m, d] = s.split('-');
   return `${d}/${m}`;
 }
+
+// ---------- Meses "YYYY-MM" ----------
+export function mesDe(fecha) {
+  return fecha.slice(0, 7);
+}
+
+export function sumarMeses(mes, n) {
+  const [y, m] = mes.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1, 12);
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
+}
+
+// "2026-12" -> "diciembre 2026"
+export function nombreMes(mes) {
+  const [y, m] = mes.split('-').map(Number);
+  return `${MESES[m - 1]} ${y}`;
+}
+
+// "2026-12" -> "dic"
+export function mesCorto(mes) {
+  return MESES[Number(mes.slice(5, 7)) - 1].slice(0, 3);
+}

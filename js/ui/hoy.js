@@ -5,7 +5,8 @@ import { vistaJueves } from '../logic/hoy.js';
 import { suspenderJueves, reactivarJueves } from '../logic/sesiones.js';
 import { marcarAsistencia } from '../logic/asistencia.js';
 import { fechaLocal, sumarDias, fechaLarga, fechaCorta, proximoJueves } from '../logic/fechas.js';
-import { chipPago } from './ciclos.js';
+import { chipPago } from './chips.js';
+import { abrirRegistrarPago } from './pagos.js';
 import { abrirDetalle } from './alumnos.js';
 
 let fecha = null; // jueves mostrado; null = el de esta semana
@@ -63,7 +64,7 @@ function render() {
     if (v.alertas.length) {
       nodos.push(h('section', { class: 'alertas', 'aria-label': 'Para hoy' },
         h('div', { class: 'alertas__titulo' }, 'Para hoy'),
-        v.alertas.map((a) => h('button', { type: 'button', class: 'alerta', onclick: () => abrirDetalle(a.alumnoId) },
+        v.alertas.map((a) => h('button', { type: 'button', class: 'alerta', onclick: () => (a.tipo === 'pagar' || a.tipo === 'vencido' ? abrirRegistrarPago(a.cicloId) : abrirDetalle(a.alumnoId)) },
           h('span', { class: CHIP_ALERTA[a.tipo] }, a.etiqueta),
           h('span', { class: 'alerta__texto' }, a.texto)
         ))

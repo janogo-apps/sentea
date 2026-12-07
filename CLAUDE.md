@@ -23,10 +23,10 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
 
 ## Reglas de negocio
 - Clase todos los jueves a las 19:00.
-- Ciclo de 4 clases pagado antes de empezar: $34.000. Clase suelta: $10.000. Clase de prueba: configurable, por defecto $10.000.
+- Ciclo de 4 clases pagado antes de empezar: $34.000. Clase suelta: $10.000. Clase de prueba gratis (precio configurable, por defecto $0): se muestra como «Gratis», sin alertas de pago y sin contar en «por cobrar».
 - Toda clase se consume, asista o no. La recuperación excepcional es un contador `extras` por ciclo, con fecha de otorgamiento y motivo opcional.
 - Un jueves suspendido no cuenta para nadie y corre los ciclos una semana. Si ya tenía asistencia marcada, se pide confirmación y se borra esa asistencia.
-- Estado de pago: **pendiente** si hoy <= primer jueves efectivo del ciclo; **vencido** si hoy > primer jueves efectivo. Sin abonos parciales: un pago por ciclo.
+- Estado de pago: **pendiente** si hoy <= primer jueves efectivo del ciclo; **vencido** si hoy > primer jueves efectivo. Sin abonos parciales: un pago por ciclo (monto = precio del ciclo, medio transferencia o efectivo).
 
 ## Fases
 - F0: base, PWA y Pages.

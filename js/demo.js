@@ -3,6 +3,7 @@ import { agregarAlumno, buscarTelefonoDuplicado } from './logic/alumnos.js';
 import { crearCiclo, suspendidosDe } from './logic/ciclos.js';
 import { suspenderJueves } from './logic/sesiones.js';
 import { marcarAsistencia } from './logic/asistencia.js';
+import { registrarPago } from './logic/pagos.js';
 import { proximoJueves, sumarDias } from './logic/fechas.js';
 
 export const ALUMNOS_DEMO = [
@@ -11,20 +12,23 @@ export const ALUMNOS_DEMO = [
   { nombre: 'Martín Soto', telefono: '+56955550103', correo: '' },
   { nombre: 'Daniela Vera', telefono: '+56955550104', correo: 'daniela@ejemplo.cl' },
   { nombre: 'Sofía Lagos', telefono: '+56955550105', correo: '' },
-  { nombre: 'Ignacio Bravo', telefono: '+56955550106', correo: 'ignacio@ejemplo.cl' }
+  { nombre: 'Ignacio Bravo', telefono: '+56955550106', correo: 'ignacio@ejemplo.cl' },
+  { nombre: 'Valentina Pérez', telefono: '+56955550107', correo: '' }
 ];
 
 // Escenario relativo al próximo jueves (T0), con el jueves T0-14 suspendido:
 // Camila en su última clase (pagado), Martín en la 3 (pagado), Javiera en la 2 (pagado),
 // Ignacio en la 2 sin pago (vencido), Daniela empieza en T0 sin pago (pendiente)
-// y Sofía sin ciclo en T0, con una clase suelta en T0+7.
+// Sofía sin ciclo en T0, con una clase suelta en T0+7, y Valentina con una clase de prueba gratis en T0.
+// Pagos en transferencia y efectivo, repartidos en dos meses (pagos 2 días antes de empezar, o hoy si eso es futuro).
 const PLAN = {
-  'Camila Rojas': { tipo: 'ciclo4', desde: -28, pagado: true, asist: { '-28': 'asistio', '-21': 'asistio', '-7': 'asistio' } },
-  'Martín Soto': { tipo: 'ciclo4', desde: -21, pagado: true, asist: { '-21': 'asistio', '-7': 'falto' } },
-  'Javiera Muñoz': { tipo: 'ciclo4', desde: -7, pagado: true, asist: { '-7': 'asistio' } },
+  'Camila Rojas': { tipo: 'ciclo4', desde: -28, pagado: 'transferencia', asist: { '-28': 'asistio', '-21': 'asistio', '-7': 'asistio' } },
+  'Martín Soto': { tipo: 'ciclo4', desde: -21, pagado: 'efectivo', asist: { '-21': 'asistio', '-7': 'falto' } },
+  'Javiera Muñoz': { tipo: 'ciclo4', desde: -7, pagado: 'transferencia', asist: { '-7': 'asistio' } },
   'Ignacio Bravo': { tipo: 'ciclo4', desde: -7, pagado: false, asist: { '-7': 'aviso' } },
   'Daniela Vera': { tipo: 'ciclo4', desde: 0, pagado: false, asist: {} },
-  'Sofía Lagos': { tipo: 'suelta', desde: 7, pagado: true, asist: {} }
+  'Sofía Lagos': { tipo: 'suelta', desde: 7, pagado: 'efectivo', asist: {} },
+  'Valentina Pérez': { tipo: 'prueba', desde: 0, pagado: false, asist: {} }
 };
 
 export function cargarEscenarioDemo(estado, hoy) {
@@ -43,7 +47,8 @@ export function cargarEscenarioDemo(estado, hoy) {
     const r = crearCiclo(e, { alumnoId: alumno.id, tipo: plan.tipo, fechaInicio: sumarDias(t0, plan.desde) });
     e = r.estado;
     if (plan.pagado) {
-      e = { ...e, pagos: [...e.pagos, { id: 'demo-' + r.ciclo.id, cicloId: r.ciclo.id, alumnoId: alumno.id, monto: r.ciclo.precio, medio: 'transferencia', fecha: sumarDias(r.ciclo.fechaInicio, -2) }] };
+      const f = sumarDias(r.ciclo.fechaInicio, -2);
+      e = registrarPago(e, { cicloId: r.ciclo.id, medio: plan.pagado, fecha: f < hoy ? f : hoy }, { hoy }).estado;
     }
     for (const [d, valor] of Object.entries(plan.asist)) {
       e = marcarAsistencia(e, { alumnoId: alumno.id, fecha: sumarDias(t0, Number(d)), estado: valor }).estado;
