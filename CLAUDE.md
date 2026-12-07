@@ -35,3 +35,6 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
 - F2: Hoy y ciclos.
 - F3: Pagos.
 - F4: Resumen, clase de prueba y recuperación.
+
+## Cierre de sesión
+- Al cerrar cada sesión, actualiza en ESTADO.md ultima_actualizacion, proximo_hito y pendientes. No cambies estado: lo decide Jaime.
