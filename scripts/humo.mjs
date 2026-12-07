@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+// Test de humo de la interfaz, sin dependencias: levanta `python3 -m http.server`, abre Chrome headless
+// por el protocolo de depuración (CDP, con el WebSocket nativo de Node), carga ?demo=1, recorre las
+// 4 pestañas y varias hojas, recarga, y falla si hay errores en la consola o algún paso no se cumple.
+// También comprueba que todos los archivos del shell de sw.js respondan 200.
+//
+// Uso: node scripts/humo.mjs   (o npm run humo). CHROME_PATH permite indicar otro Chrome/Chromium.
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import net from 'node:net';
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
+const CHROME = process.env.CHROME_PATH ?? [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/usr/bin/google-chrome', '/usr/bin/chromium'
+].find(existsSync);
+// Ruido externo que no depende de la app (fuentes de Google sin conexión, etc.).
+const IGNORAR = /fonts\.(googleapis|gstatic)\.com/;
+
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+const procesos = [];
+let carpetaChrome = null;
+
+function puertoLibre() {
+  return new Promise((res, rej) => {
+    const s = net.createServer();
+    s.once('error', rej);
+    s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); });
+  });
+}
+
+async function esperar(fn, ms, que) {
+  const fin = Date.now() + ms;
+  for (;;) {
+    try { const v = await fn(); if (v) return v; } catch { /* reintentar */ }
+    if (Date.now() > fin) throw new Error(`Tiempo agotado esperando ${que}`);
+    await dormir(100);
+  }
+}
+
+async function limpiar() {
+  await Promise.all(procesos.map((p) => new Promise((res) => {
+    if (p.exitCode !== null || p.signalCode !== null) return res();
+    p.once('exit', res);
+    try { p.kill('SIGKILL'); } catch { res(); }
+    setTimeout(res, 3000);
+  })));
+  if (carpetaChrome) {
+    try { rmSync(carpetaChrome, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* temporal del sistema */ }
+  }
+}
+
+// ---------- Cliente CDP mínimo ----------
+async function conectar(url) {
+  const ws = new WebSocket(url);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('No se pudo conectar a Chrome')); });
+  let n = 0;
+  const pendientes = new Map();
+  const oyentes = [];
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pendientes.has(m.id)) {
+      const { res, rej } = pendientes.get(m.id);
+      pendientes.delete(m.id);
+      m.error ? rej(new Error(m.error.message)) : res(m.result);
+    } else for (const o of oyentes) o(m);
+  };
+  return {
+    enviar: (method, params = {}) => new Promise((res, rej) => {
+      const id = ++n;
+      pendientes.set(id, { res, rej });
+      ws.send(JSON.stringify({ id, method, params }));
+    }),
+    alEvento: (fn) => oyentes.push(fn),
+    cerrar: () => ws.close()
+  };
+}
+
+// ---------- Pasos que corren dentro de la página ----------
+const PASOS_1 = async () => {
+  const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ok = []; const fallas = [];
+  const ver = (cond, msg) => (cond ? ok : fallas).push(msg);
+  const $ = (s) => document.querySelector(s);
+  const hoja = $('#hoja');
+  const boton = (texto, raiz = document) => [...raiz.querySelectorAll('button')].find((b) => b.textContent.trim() === texto);
+
+  ver(!!$('#splash'), 'animación de inicio presente al cargar');
+  $('#splash')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  ver(!$('#splash'), 'tocar la animación de inicio la salta');
+  $('#btn-demo').click();
+  await pausa(50);
+  ver(JSON.parse(localStorage.getItem('sentea:v1')).alumnos.length >= 7, 'datos de prueba cargados y guardados');
+
+  for (const tab of ['hoy', 'alumnos', 'pagos', 'resumen']) {
+    $(`[data-tab="${tab}"]`).click();
+    await pausa(30);
+    const panel = $(`#tab-${tab}`);
+    ver(!panel.hidden && panel.innerText.trim().length > 40, `pestaña ${tab}: visible y con contenido`);
+  }
+  // Hoy
+  $('[data-tab="hoy"]').click();
+  ver($('#hoy .asistencia') && $('#hoy .alerta'), 'Hoy: filas de asistencia y alertas');
+  $('#hoy .semana__btn:last-of-type').click();
+  ver($('#hoy h1').textContent.startsWith('Jueves'), 'Hoy: navegar al jueves siguiente');
+  $('#hoy .semana__hoy')?.click();
+  boton('Reservar clase de prueba', $('#hoy')).click();
+  ver(hoja.open && $('#hoja h2').textContent === 'Reservar clase de prueba', 'Hoy: hoja de reserva de prueba');
+  hoja.close();
+  // Alumnos: detalle, nuevo ciclo, recuperación
+  $('[data-tab="alumnos"]').click();
+  [...document.querySelectorAll('#lista-alumnos .tarjeta')].find((t) => t.innerText.startsWith('Martín')).click();
+  ver(hoja.open && $('#hoja .bloque'), 'Alumnos: detalle con ciclo');
+  ver(/Clase \d de 5/.test(hoja.innerText) && /Recuperación otorgada/.test(hoja.innerText), 'Alumnos: recuperación visible (clase X de 5)');
+  boton('Nuevo ciclo', hoja).click();
+  ver($('#hoja #f-inicio'), 'Alumnos: hoja Nuevo ciclo');
+  hoja.close();
+  // Pagos
+  $('[data-tab="pagos"]').click();
+  const deuda = $('#pagos .grupo--vencido .tarjeta') ?? $('#pagos .grupo .tarjeta');
+  deuda.click();
+  ver(hoja.open && /Registrar pago|Pago registrado/.test($('#hoja h2').textContent), 'Pagos: hoja de pago');
+  hoja.close();
+  // Resumen
+  $('[data-tab="resumen"]').click();
+  ver($('#resumen .total') && $('#resumen .ranking'), 'Resumen: tarjetas y listas');
+  $('#resumen .semana__btn').click();
+  ver($('#resumen .semana__titulo').textContent.length > 0, 'Resumen: mes anterior');
+  ver(!!$('#respaldo'), 'Resumen: sección Respaldo presente');
+  await navigator.serviceWorker?.ready;
+  return { ok, fallas };
+};
+
+const PASOS_2 = async () => {
+  const ok = []; const fallas = [];
+  const ver = (cond, msg) => (cond ? ok : fallas).push(msg);
+  document.getElementById('splash')?.remove();
+  ver(document.querySelectorAll('#lista-alumnos .tarjeta').length >= 7, 'tras recargar: los alumnos persisten');
+  ver(document.querySelector('#hoy h1')?.textContent.startsWith('Jueves'), 'tras recargar: Hoy se dibuja');
+  ver(!!navigator.serviceWorker?.controller, 'tras recargar: el service worker controla la página');
+  return { ok, fallas };
+};
+
+// ---------- Principal ----------
+async function main() {
+  if (!CHROME) throw new Error('No encontré Chrome ni Chromium. Indica la ruta con CHROME_PATH.');
+  const puerto = await puertoLibre();
+  const base = `http://127.0.0.1:${puerto}`;
+  procesos.push(spawn('python3', ['-m', 'http.server', String(puerto), '--bind', '127.0.0.1'], { cwd: RAIZ, stdio: 'ignore' }));
+  await esperar(async () => (await fetch(base + '/')).ok, 10000, 'el servidor local');
+
+  const resultados = { ok: [], fallas: [] };
+  // Archivos del shell del service worker.
+  const shell = [...readFileSync(join(RAIZ, 'sw.js'), 'utf8').matchAll(/'(\.\/[^']*)'/g)].map((m) => m[1]);
+  const malos = [];
+  for (const f of shell) { const r = await fetch(new URL(f, base + '/')); if (r.status !== 200) malos.push(`${f} (${r.status})`); }
+  (malos.length ? resultados.fallas : resultados.ok).push(malos.length ? `shell del SW con errores: ${malos.join(', ')}` : `shell del SW: ${shell.length} archivos responden 200`);
+
+  const puertoCdp = await puertoLibre();
+  carpetaChrome = mkdtempSync(join(tmpdir(), 'sentea-humo-'));
+  procesos.push(spawn(CHROME, [
+    '--headless=new', `--remote-debugging-port=${puertoCdp}`, `--user-data-dir=${carpetaChrome}`,
+    '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--window-size=390,844', 'about:blank'
+  ], { stdio: 'ignore' }));
+  const pagina = await esperar(async () => {
+    const lista = await (await fetch(`http://127.0.0.1:${puertoCdp}/json/list`)).json();
+    return lista.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+  }, 15000, 'Chrome headless');
+
+  const cdp = await conectar(pagina.webSocketDebuggerUrl);
+  const errores = [];
+  let cargas = 0;
+  cdp.alEvento((m) => {
+    if (m.method === 'Page.loadEventFired') cargas++;
+    if (m.method === 'Runtime.exceptionThrown') {
+      const d = m.params.exceptionDetails;
+      errores.push(`excepción: ${d.exception?.description ?? d.text}`);
+    }
+    if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'assert')) {
+      errores.push(`console.${m.params.type}: ${m.params.args.map((a) => a.value ?? a.description).join(' ')}`);
+    }
+    if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') {
+      const e = m.params.entry;
+      if (!IGNORAR.test(e.url ?? '') && !IGNORAR.test(e.text)) errores.push(`log: ${e.text}${e.url ? ` (${e.url})` : ''}`);
+    }
+  });
+  await cdp.enviar('Page.enable');
+  await cdp.enviar('Runtime.enable');
+  await cdp.enviar('Log.enable');
+
+  const correr = async (fn) => {
+    const r = await cdp.enviar('Runtime.evaluate', { expression: `(${fn})()`, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const sumar = (r) => { resultados.ok.push(...r.ok); resultados.fallas.push(...r.fallas); };
+
+  await cdp.enviar('Page.navigate', { url: `${base}/?demo=1#hoy` });
+  await esperar(() => cargas >= 1, 15000, 'la carga de la página');
+  await esperar(async () => (await correr(() => document.querySelector('#hoy h1') !== null)), 10000, 'que la app arranque');
+  try { sumar(await correr(PASOS_1)); } catch (e) { resultados.fallas.push(`los pasos lanzaron un error: ${e.message}`); }
+
+  await cdp.enviar('Page.reload');
+  await esperar(() => cargas >= 2, 15000, 'la recarga');
+  await esperar(async () => (await correr(() => document.querySelector('#hoy h1') !== null)), 10000, 'que la app arranque otra vez');
+  await dormir(300);
+  try { sumar(await correr(PASOS_2)); } catch (e) { resultados.fallas.push(`los pasos tras recargar lanzaron un error: ${e.message}`); }
+  await dormir(300);
+  cdp.cerrar();
+
+  for (const m of resultados.ok) console.log(`✔ ${m}`);
+  for (const m of resultados.fallas) console.log(`✖ ${m}`);
+  for (const e of errores) console.log(`✖ consola: ${e}`);
+  const fallo = resultados.fallas.length + errores.length;
+  console.log(fallo ? `\nHUMO FALLA: ${resultados.fallas.length} pasos y ${errores.length} errores de consola.` : `\nHUMO PASA: ${resultados.ok.length} comprobaciones, 0 errores de consola.`);
+  return fallo ? 1 : 0;
+}
+
+const guardia = setTimeout(async () => { console.error('✖ Tiempo total agotado (90 s).'); await limpiar(); process.exit(1); }, 90000);
+main()
+  .then(async (code) => { clearTimeout(guardia); await limpiar(); process.exit(code); })
+  .catch(async (e) => { clearTimeout(guardia); console.error(`✖ ${e.message}`); await limpiar(); process.exit(1); });

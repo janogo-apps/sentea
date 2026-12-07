@@ -6,6 +6,7 @@ import { iniciarTabs } from './ui/tabs.js';
 import { iniciarRespaldo } from './ui/respaldo.js';
 import { iniciarHoy } from './ui/hoy.js';
 import { iniciarPagos } from './ui/pagos.js';
+import { iniciarResumen } from './ui/resumen.js';
 
 const MARCA_ACTUALIZACION = 'sentea:recarga-por-actualizacion';
 
@@ -60,5 +61,6 @@ iniciarTabs();
 iniciarAlumnos();
 iniciarHoy();
 iniciarPagos();
+iniciarResumen();
 iniciarRespaldo();
 iniciarServiceWorker();

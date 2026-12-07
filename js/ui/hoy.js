@@ -7,6 +7,7 @@ import { marcarAsistencia } from '../logic/asistencia.js';
 import { fechaLocal, sumarDias, fechaLarga, fechaCorta, proximoJueves } from '../logic/fechas.js';
 import { chipPago } from './chips.js';
 import { abrirRegistrarPago } from './pagos.js';
+import { abrirReservaPrueba } from './reservas.js';
 import { abrirDetalle } from './alumnos.js';
 
 let fecha = null; // jueves mostrado; null = el de esta semana
@@ -72,7 +73,10 @@ function render() {
     }
     if (v.filas.length === 0) nodos.push(h('div', { class: 'empty' }, 'Nadie tiene clase este jueves.'));
     for (const fila of v.filas) nodos.push(tarjetaAsistencia(fila, f));
-    nodos.push(h('button', { type: 'button', class: 'btn', onclick: () => suspender(f) }, 'Suspender este jueves'));
+    nodos.push(
+      h('button', { type: 'button', class: 'btn', onclick: () => abrirReservaPrueba(f, { alTerminar: (fr) => ir(fr === actual ? null : fr) }) }, 'Reservar clase de prueba'),
+      h('button', { type: 'button', class: 'btn', onclick: () => suspender(f) }, 'Suspender este jueves')
+    );
   }
   document.getElementById('hoy').replaceChildren(...nodos);
 }

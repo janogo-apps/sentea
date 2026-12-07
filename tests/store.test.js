@@ -7,7 +7,8 @@ test('estado vacío tiene el esquema v1 con config por defecto', () => {
   assert.equal(e.schemaVersion, 1);
   assert.deepEqual(e.config, { precioCiclo: 34000, precioSuelta: 10000, precioPrueba: 0 });
   assert.deepEqual(e.meta, { ultimoRespaldo: null, pruebaGratisMigrada: true });
-  for (const k of ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos', 'reservasPrueba']) assert.deepEqual(e[k], []);
+  for (const k of ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos']) assert.deepEqual(e[k], []);
+  assert.equal('reservasPrueba' in e, false);
 });
 
 test('migrar rechaza versiones futuras', () => {
@@ -31,6 +32,11 @@ test('migrar v1 completa claves faltantes sin perder datos ni mutar la entrada',
   assert.equal(r.config.precioCiclo, 40000);
   assert.equal(r.config.precioPrueba, 0);
   assert.equal(entrada.pagos, undefined);
+});
+
+test('migrar quita reservasPrueba vacía y conserva una con datos', () => {
+  assert.equal('reservasPrueba' in migrar({ schemaVersion: 1, reservasPrueba: [] }), false);
+  assert.deepEqual(migrar({ schemaVersion: 1, reservasPrueba: [{ x: 1 }] }).reservasPrueba, [{ x: 1 }]);
 });
 
 test('serializar y deserializar ida y vuelta', () => {

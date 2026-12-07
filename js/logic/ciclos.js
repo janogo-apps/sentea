@@ -6,7 +6,7 @@
 // inicioSolicitado guarda el jueves elegido al crear el ciclo. Si una suspensión alarga
 // el ciclo anterior del mismo alumno hasta pisar el siguiente, reacomodarCiclos corre
 // el siguiente (fechaInicio); si después se reactiva el jueves, vuelve a su inicio solicitado.
-import { esJueves, sumarDias, fechaCorta } from './fechas.js';
+import { esJueves, sumarDias, fechaCorta, fechaLocal, esFechaValida } from './fechas.js';
 
 export const TIPOS = Object.freeze({
   ciclo4: { clases: 4, precio: 'precioCiclo', nombre: 'Ciclo de 4 clases' },
@@ -166,4 +166,33 @@ export function reacomodarCiclos(estado) {
     return v && v.id !== a.cicloId ? { ...a, cicloId: v.id } : a;
   });
   return e;
+}
+
+// ---------- Recuperación excepcional (solo ciclos de 4 clases) ----------
+// Agrega una clase extra al final del ciclo. Si el ciclo extendido pisa el siguiente
+// del mismo alumno, ese se corre (misma regla que una suspensión).
+export function otorgarRecuperacion(estado, cicloId, { motivo = '', fecha } = {}) {
+  const ciclo = estado.ciclos.find((c) => c.id === cicloId);
+  if (!ciclo) throw new Error('No se encontró el ciclo.');
+  if (ciclo.tipo !== 'ciclo4') throw new Error('La recuperación solo se otorga en ciclos de 4 clases.');
+  const f = fecha ?? fechaLocal();
+  if (!esFechaValida(f)) throw new Error('La fecha de otorgamiento no es válida.');
+  const rec = { fecha: f, motivo: String(motivo ?? '').replace(/\s+/g, ' ').trim() };
+  const nuevo = { ...ciclo, extras: (ciclo.extras ?? 0) + 1, recuperaciones: [...(ciclo.recuperaciones ?? []), rec] };
+  const e = reacomodarCiclos({ ...estado, ciclos: estado.ciclos.map((c) => (c.id === cicloId ? nuevo : c)) });
+  return { estado: e, ciclo: e.ciclos.find((c) => c.id === cicloId), recuperacion: rec };
+}
+
+// Deshace la última recuperación, solo si su jueves extra (el último del ciclo) no tiene asistencia.
+export function quitarRecuperacion(estado, cicloId) {
+  const ciclo = estado.ciclos.find((c) => c.id === cicloId);
+  if (!ciclo) throw new Error('No se encontró el ciclo.');
+  if (!(ciclo.extras > 0)) throw new Error('Este ciclo no tiene recuperaciones.');
+  const extra = ultimoJueves(ciclo, suspendidosDe(estado));
+  if (estado.asistencias.some((a) => a.alumnoId === ciclo.alumnoId && a.fecha === extra)) {
+    throw new Error(`El jueves extra (${fechaCorta(extra)}) ya tiene asistencia marcada; desmárcala antes de quitar la recuperación.`);
+  }
+  const nuevo = { ...ciclo, extras: ciclo.extras - 1, recuperaciones: (ciclo.recuperaciones ?? []).slice(0, -1) };
+  const e = reacomodarCiclos({ ...estado, ciclos: estado.ciclos.map((c) => (c.id === cicloId ? nuevo : c)) });
+  return { estado: e, ciclo: e.ciclos.find((c) => c.id === cicloId) };
 }

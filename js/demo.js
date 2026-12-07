@@ -4,6 +4,8 @@ import { crearCiclo, suspendidosDe } from './logic/ciclos.js';
 import { suspenderJueves } from './logic/sesiones.js';
 import { marcarAsistencia } from './logic/asistencia.js';
 import { registrarPago } from './logic/pagos.js';
+import { reservarPrueba } from './logic/reservas.js';
+import { otorgarRecuperacion } from './logic/ciclos.js';
 import { proximoJueves, sumarDias } from './logic/fechas.js';
 
 export const ALUMNOS_DEMO = [
@@ -12,9 +14,11 @@ export const ALUMNOS_DEMO = [
   { nombre: 'Martín Soto', telefono: '+56955550103', correo: '' },
   { nombre: 'Daniela Vera', telefono: '+56955550104', correo: 'daniela@ejemplo.cl' },
   { nombre: 'Sofía Lagos', telefono: '+56955550105', correo: '' },
-  { nombre: 'Ignacio Bravo', telefono: '+56955550106', correo: 'ignacio@ejemplo.cl' },
-  { nombre: 'Valentina Pérez', telefono: '+56955550107', correo: '' }
+  { nombre: 'Ignacio Bravo', telefono: '+56955550106', correo: 'ignacio@ejemplo.cl' }
 ];
+
+// Se agrega con reservarPrueba (clase de prueba gratis en T0).
+const PRUEBA_DEMO = { nombre: 'Valentina Pérez', telefono: '+56955550107', correo: '' };
 
 // Escenario relativo al próximo jueves (T0), con el jueves T0-14 suspendido:
 // Camila en su última clase (pagado), Martín en la 3 (pagado), Javiera en la 2 (pagado),
@@ -27,8 +31,7 @@ const PLAN = {
   'Javiera Muñoz': { tipo: 'ciclo4', desde: -7, pagado: 'transferencia', asist: { '-7': 'asistio' } },
   'Ignacio Bravo': { tipo: 'ciclo4', desde: -7, pagado: false, asist: { '-7': 'aviso' } },
   'Daniela Vera': { tipo: 'ciclo4', desde: 0, pagado: false, asist: {} },
-  'Sofía Lagos': { tipo: 'suelta', desde: 7, pagado: 'efectivo', asist: {} },
-  'Valentina Pérez': { tipo: 'prueba', desde: 0, pagado: false, asist: {} }
+  'Sofía Lagos': { tipo: 'suelta', desde: 7, pagado: 'efectivo', asist: {} }
 };
 
 export function cargarEscenarioDemo(estado, hoy) {
@@ -53,6 +56,15 @@ export function cargarEscenarioDemo(estado, hoy) {
     for (const [d, valor] of Object.entries(plan.asist)) {
       e = marcarAsistencia(e, { alumnoId: alumno.id, fecha: sumarDias(t0, Number(d)), estado: valor }).estado;
     }
+  }
+  // Reserva de prueba (Valentina) y una recuperación para Martín.
+  if (!e.alumnos.some((a) => a.telefono === PRUEBA_DEMO.telefono)) {
+    e = reservarPrueba(e, { ...PRUEBA_DEMO, fecha: t0 }, { hoy }).estado;
+  }
+  const martin = e.alumnos.find((a) => a.telefono === '+56955550103');
+  const cicloMartin = martin && e.ciclos.find((c) => c.alumnoId === martin.id && c.tipo === 'ciclo4');
+  if (cicloMartin && !(cicloMartin.extras > 0)) {
+    e = otorgarRecuperacion(e, cicloMartin.id, { motivo: 'Viaje de trabajo', fecha: sumarDias(t0, -9) }).estado;
   }
   return { estado: e, advertencias: [] };
 }

@@ -7,6 +7,11 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
 - Los cálculos van en módulos ES puros en `js/logic/` (sin DOM ni storage) y se prueban con `node --test` (carpeta `tests/`).
 - Al cambiar archivos del shell, subir `CACHE_VERSION` en `sw.js` y mantener la lista `SHELL`.
 
+## Pruebas
+- Lógica: `node --test` (o `npm test`).
+- Test de humo de la interfaz: `node scripts/humo.mjs` (o `npm run humo`). Sin dependencias: levanta `python3 -m http.server` en un puerto libre, abre Chrome headless por CDP con el WebSocket nativo de Node, carga `?demo=1`, recorre las 4 pestañas y las hojas principales, recarga, y falla si algún paso no se cumple, si hay errores en la consola o si algún archivo de `SHELL` no responde 200. Requiere Chrome o Chromium (ruta con `CHROME_PATH` si no está en la ubicación estándar).
+- Correr ambos antes de pedir el OK de un commit que toque la interfaz.
+
 ## Datos
 - Solo locales en el dispositivo, con esquema versionado (campo `schemaVersion` y migraciones explícitas).
 - Nada de credenciales ni datos reales de alumnos en el repo; solo ejemplos ficticios.

@@ -8,7 +8,7 @@ export const CONFIG_POR_DEFECTO = Object.freeze({
   precioPrueba: 0 // clase de prueba gratis
 });
 
-const COLECCIONES = ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos', 'reservasPrueba'];
+const COLECCIONES = ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos'];
 
 export function crearEstadoVacio() {
   return {
@@ -18,7 +18,6 @@ export function crearEstadoVacio() {
     sesiones: [],
     asistencias: [],
     pagos: [],
-    reservasPrueba: [],
     config: { ...CONFIG_POR_DEFECTO },
     meta: { ultimoRespaldo: null, pruebaGratisMigrada: true }
   };
@@ -68,6 +67,9 @@ function pruebaGratis(e) {
 
 // Asegura que existan todas las claves del esquema actual.
 function completar(e) {
+  // reservasPrueba quedó sin uso (la reserva crea un alumno y un ciclo "prueba").
+  // Se quita si viene vacía; si trae datos, se conserva tal cual para no perder nada.
+  if (Array.isArray(e.reservasPrueba) && e.reservasPrueba.length === 0) delete e.reservasPrueba;
   const base = crearEstadoVacio();
   for (const k of COLECCIONES) {
     if (e[k] === undefined) e[k] = base[k];

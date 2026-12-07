@@ -3,7 +3,7 @@ import { h, toast, mostrarHoja, tituloHoja } from './dom.js';
 import * as storage from '../storage.js';
 import {
   TIPOS, crearCiclo, ciclosDeAlumno, resumenCiclo, calendarioCiclo, estadoPago, suspendidosDe,
-  ultimoJueves, primerJuevesEfectivo, inicioSugerido, etiquetaClase
+  ultimoJueves, primerJuevesEfectivo, inicioSugerido, etiquetaClase, otorgarRecuperacion, quitarRecuperacion
 } from '../logic/ciclos.js';
 import { asistenciaDe } from '../logic/asistencia.js';
 import { fechaLocal, fechaCorta, fechaLarga, sumarDias, proximoJueves } from '../logic/fechas.js';
@@ -52,7 +52,8 @@ export function seccionCiclos(alumno, { volver } = {}) {
             j.suspendida ? h('s', { 'aria-label': `${fechaCorta(j.fecha)} suspendido` }, fechaCorta(j.fecha)) : fechaCorta(j.fecha),
             marca ? h('span', { class: 'fecha__marca' }, ' ' + marca) : null);
         })
-      )
+      ),
+      c.tipo === 'ciclo4' ? bloqueRecuperacion(c, alumno, volver) : null
     ));
   } else {
     nodos.push(h('section', { class: 'bloque' }, h('h3', {}, 'Ciclo actual'), h('p', { class: 'nota' }, 'Sin ciclo activo.')));
@@ -69,6 +70,56 @@ export function seccionCiclos(alumno, { volver } = {}) {
     ));
   }
   return nodos;
+}
+
+// Recuperaciones del ciclo (solo ciclo de 4 clases): lista y botones.
+function bloqueRecuperacion(ciclo, alumno, volver) {
+  const recs = ciclo.recuperaciones ?? [];
+  return h('div', { class: 'recuperacion' },
+    recs.length ? h('ul', { class: 'recuperaciones', 'aria-label': 'Recuperaciones' },
+      recs.map((r) => h('li', {}, `Recuperación otorgada el ${fechaCorta(r.fecha)}` + (r.motivo ? ` · ${r.motivo}` : '')))) : null,
+    h('div', { class: 'recuperacion__acciones' },
+      h('button', { type: 'button', class: 'btn-chico', onclick: () => abrirOtorgarRecuperacion(ciclo, alumno, volver) }, 'Otorgar recuperación'),
+      recs.length ? h('button', {
+        type: 'button', class: 'btn-chico', onclick: () => {
+          try {
+            storage.actualizar((e) => quitarRecuperacion(e, ciclo.id));
+            toast('Recuperación quitada.');
+            volver?.();
+          } catch (err) {
+            toast(err.message, 6000);
+          }
+        }
+      }, 'Quitar la última') : null
+    )
+  );
+}
+
+function abrirOtorgarRecuperacion(ciclo, alumno, volver) {
+  const motivo = h('input', { id: 'f-motivo', type: 'text', maxlength: '120', autocapitalize: 'sentences', enterkeyhint: 'done' });
+  const error = h('p', { class: 'campo__error', role: 'alert' });
+  const form = h('form', { novalidate: true },
+    h('p', {}, `Se agrega una clase extra al final del ciclo de ${alumno.nombre}. Si choca con su ciclo siguiente, ese se corre una semana.`),
+    h('div', { class: 'campo' }, h('label', { for: 'f-motivo' }, 'Motivo', h('span', { class: 'opcional' }, ' (opcional)')), motivo),
+    error,
+    h('div', { class: 'acciones' },
+      h('button', { type: 'button', class: 'btn', onclick: volver }, 'Cancelar'),
+      h('button', { type: 'submit', class: 'btn btn--primario' }, 'Otorgar')
+    )
+  );
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    try {
+      const r = storage.actualizar((est) => otorgarRecuperacion(est, ciclo.id, { motivo: motivo.value }));
+      const fin = ultimoJueves(r.ciclo, suspendidosDe(storage.obtener()));
+      toast(`Recuperación otorgada: el ciclo ahora termina el ${fechaCorta(fin)}.`);
+      volver?.();
+    } catch (err) {
+      error.textContent = err.message;
+    }
+  });
+  mostrarHoja(tituloHoja('Otorgar recuperación'), form);
+  motivo.focus();
 }
 
 function botonPago(estado, ciclo, hoy, susp, volver, chico = false) {
