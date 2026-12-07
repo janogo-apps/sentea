@@ -1,9 +1,9 @@
 ---
 proyecto: Sentea
-estado: F0 en revisión (base PWA lista localmente, sin publicar)
+estado: F0 completa (base PWA publicada en https://janogo-apps.github.io/sentea/)
 ultima_actualizacion: 2026-12-07
 repo: janogo-apps/sentea
-proximo_hito: F0 — commit, push y activar GitHub Pages
+proximo_hito: F1 — datos y Alumnos
 pendientes:
   - Instalar en el iPhone (Safari > Compartir > Agregar a pantalla de inicio)
   - Verificar que abre en modo avión tras instalarla
@@ -11,4 +11,4 @@ pendientes:
 ---
 
 ## Historial
-- 2026-12-07 — F0: estructura base, PWA (manifest, íconos, service worker), CLAUDE.md y ESTADO.md.
+- 2026-12-07 — F0: estructura base, PWA (manifest, íconos, service worker), CLAUDE.md y ESTADO.md. GitHub Pages activo desde main (raíz).
