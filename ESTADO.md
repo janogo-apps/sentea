@@ -3,16 +3,15 @@ proyecto: sentea
 estado: activo
 ultima_actualizacion: "2026-12-07"
 repo: janogo-apps/sentea
-proximo_hito: "F4 — Resumen, prueba y recuperación"
+proximo_hito: "Entrega a la profesora"
 pendientes:
-  - En el iPhone (F1), comprobar auto-actualización, animación de inicio y que un alumno persiste en modo avión
-  - En el iPhone (F1.5), exportar a Archivos/iCloud Drive y comprobar que llega el .json
-  - En el iPhone (F1.5), exportar por WhatsApp a sí mismo
-  - En el iPhone (F1.5), borrar el alumno de prueba (o reinstalar) e importar el respaldo desde Archivos
-  - En el iPhone (F1.5), comprobar que "Último respaldo" se actualiza
-  - En el iPhone (F2), crear un ciclo, marcar asistencia, suspender un jueves y revisar que se vean las alertas
-  - En el iPhone (F3), registrar el pago del propio ciclo, ver que "Pagar hoy" desaparece y anularlo
-  - En el iPhone (F3), revisar que la clase de prueba muestre "Gratis"
+  - En el iPhone (F4), revisar Resumen (mes actual y anterior)
+  - En el iPhone (F4), reservar una clase de prueba para un alumno ficticio
+  - En el iPhone (F4), otorgarse una recuperación y quitarla
+  - v2, mensaje de cobro por WhatsApp
+  - v2, notas por alumno
+  - v2, lista de espera
+  - v2, modo oscuro
 ---
 
 ## Historial
@@ -22,3 +21,5 @@ pendientes:
 - 2026-12-07 — F2: ciclos (4 clases, suelta, prueba) con corrimiento por jueves suspendidos, pestaña Hoy (asistencia, alertas, navegación entre jueves), suspensión con confirmación si hay asistencias, ciclos en el detalle del alumno y estado de pago provisional (pago real en F3).
 - 2026-12-07 — Situación al pasar `estado` a `activo`: F2 completa (ciclos, pestaña Hoy con asistencia y alertas, suspensión de jueves; cache sentea-v4).
 - 2026-12-07 — F3: pestaña Pagos (cobrado del mes por medio, por cobrar, grupos vencido/pendiente/pagado/gratis), registrar y anular pago desde Pagos, Hoy y el detalle del alumno; clase de prueba gratis con migración 10000→0 (una sola vez); cache sentea-v5.
+- 2026-12-07 — F4: MVP completo. Pestaña Resumen (clases realizadas, asistencia promedio, cobrado, por cobrar, más constantes e inasistencias), reserva de clase de prueba desde Hoy, recuperación excepcional con corrimiento del ciclo siguiente, test de humo de la interfaz (`npm run humo`); cache sentea-v6.
+- 2026-12-07 — Verificaciones de F1–F3 validadas en el iPhone: instalación, offline, alumnos, respaldo exportar/importar, ciclos, suspensión y pagos.

@@ -41,5 +41,11 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
 - F3: Pagos.
 - F4: Resumen, clase de prueba y recuperación.
 
+## Fuera de alcance v1
+- Mensaje de cobro por WhatsApp.
+- Notas por alumno.
+- Lista de espera.
+- Modo oscuro.
+
 ## Cierre de sesión
 - Al cerrar cada sesión, actualiza en ESTADO.md ultima_actualizacion, proximo_hito y pendientes. No cambies estado: lo decide Jaime.
