@@ -5,7 +5,9 @@ import {
   agregarAlumno, editarAlumno, desactivarAlumno, reactivarAlumno, listarAlumnos,
   formatearTelefono, normalizarTelefono, buscarTelefonoDuplicado, ErrorValidacion
 } from '../logic/alumnos.js';
-import { ALUMNOS_DEMO } from '../demo.js';
+import { cargarEscenarioDemo } from '../demo.js';
+import { seccionCiclos, abrirNuevoCiclo, etiquetaLista } from './ciclos.js';
+import { fechaLocal } from '../logic/fechas.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,7 +30,8 @@ function render() {
   const lista = listarAlumnos(estado, { incluirInactivos });
   const activos = estado.alumnos.filter((a) => a.activo).length;
   $('alumnos-sub').textContent = `${activos} ${activos === 1 ? 'activo' : 'activos'} · cada uno con su propio ciclo`;
-  $('lista-alumnos').replaceChildren(...lista.map(tarjeta));
+  const hoy = fechaLocal();
+  $('lista-alumnos').replaceChildren(...lista.map((a) => tarjeta(a, etiquetaLista(estado, a.id, hoy))));
   const vacio = $('alumnos-vacio');
   vacio.hidden = lista.length > 0;
   vacio.textContent = estado.alumnos.length === 0
@@ -36,13 +39,13 @@ function render() {
     : 'No hay alumnos activos.';
 }
 
-function tarjeta(a) {
+function tarjeta(a, etiquetaCiclo) {
   const det = formatearTelefono(a.telefono) + (a.correo ? ` · ${a.correo}` : '');
   return h('li', {},
     h('button', { type: 'button', class: 'tarjeta' + (a.activo ? '' : ' tarjeta--inactiva'), onclick: () => abrirDetalle(a.id) },
       h('span', { class: 'tarjeta__fila' },
         h('span', { class: 'tarjeta__nombre' }, a.nombre),
-        a.activo ? h('span', { class: 'etiqueta' }, 'Sin ciclo') : h('span', { class: 'chip' }, 'Inactivo')
+        a.activo ? h('span', { class: 'etiqueta' }, etiquetaCiclo) : h('span', { class: 'chip' }, 'Inactivo')
       ),
       h('span', { class: 'tarjeta__det' }, det)
     )
@@ -113,7 +116,7 @@ function abrirFormulario(alumno) {
 }
 
 // ---------- Detalle ----------
-function abrirDetalle(id) {
+export function abrirDetalle(id) {
   const a = storage.obtener().alumnos.find((x) => x.id === id);
   if (!a) return cerrarHoja();
   const [y, m, d] = a.creado.split('-');
@@ -123,11 +126,12 @@ function abrirDetalle(id) {
     h('dl', { class: 'ficha' },
       h('dt', {}, 'Teléfono'), h('dd', {}, h('a', { href: `tel:${a.telefono}` }, formatearTelefono(a.telefono))),
       h('dt', {}, 'Correo'), h('dd', {}, a.correo || '—'),
-      h('dt', {}, 'Ciclo'), h('dd', {}, 'Sin ciclo'),
       h('dt', {}, 'Alta'), h('dd', {}, `${d}-${m}-${y}`)
     ),
+    seccionCiclos(a),
     h('div', { class: 'acciones acciones--columna' },
-      h('button', { type: 'button', class: 'btn btn--primario', onclick: () => abrirFormulario(a) }, 'Editar'),
+      a.activo ? h('button', { type: 'button', class: 'btn btn--primario', onclick: () => abrirNuevoCiclo(a, () => abrirDetalle(a.id)) }, 'Nuevo ciclo') : null,
+      h('button', { type: 'button', class: 'btn', onclick: () => abrirFormulario(a) }, 'Editar'),
       a.activo
         ? h('button', { type: 'button', class: 'btn btn--peligro', onclick: () => confirmarDesactivar(a) }, 'Desactivar')
         : h('button', { type: 'button', class: 'btn', onclick: () => reactivar(a) }, 'Reactivar'),
@@ -171,14 +175,5 @@ function ejecutar(fn, mensaje) {
 
 // ---------- Datos de prueba (?demo=1) ----------
 function cargarDemo() {
-  ejecutar(() => storage.actualizar((est) => {
-    let estado = est;
-    let n = 0;
-    for (const datos of ALUMNOS_DEMO) {
-      if (buscarTelefonoDuplicado(estado, datos.telefono)) continue;
-      estado = agregarAlumno(estado, datos).estado;
-      n++;
-    }
-    return { estado, advertencias: n ? [] : ['Ya estaban cargados.'] };
-  }), 'Datos de prueba cargados.');
+  ejecutar(() => storage.actualizar((est) => cargarEscenarioDemo(est, fechaLocal())), 'Datos de prueba cargados.');
 }

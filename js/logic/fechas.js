@@ -18,3 +18,50 @@ export function diasEntre(a, b) {
 export function fechaHoraCorta(d) {
   return `${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 }
+
+// ---------- Fechas "YYYY-MM-DD" (locales, sin hora) ----------
+// Se construyen al mediodía para no tropezar con cambios de horario a medianoche.
+export function parseFecha(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+
+export function esFechaValida(s) {
+  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && fechaLocal(parseFecha(s)) === s;
+}
+
+export function sumarDias(s, n) {
+  const d = parseFecha(s);
+  d.setDate(d.getDate() + n);
+  return fechaLocal(d);
+}
+
+// 0 = domingo ... 4 = jueves
+export function diaSemana(s) {
+  return parseFecha(s).getDay();
+}
+
+export function esJueves(s) {
+  return esFechaValida(s) && diaSemana(s) === 4;
+}
+
+// Hoy si es jueves; si no, el jueves siguiente.
+export function proximoJueves(hoy) {
+  return sumarDias(hoy, (4 - diaSemana(hoy) + 7) % 7);
+}
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+// "2026-12-10" -> "Jueves 10 de diciembre"
+export function fechaLarga(s) {
+  const d = parseFecha(s);
+  const t = `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
+  return t[0].toUpperCase() + t.slice(1);
+}
+
+// "2026-12-10" -> "10/12"
+export function fechaCorta(s) {
+  const [, m, d] = s.split('-');
+  return `${d}/${m}`;
+}

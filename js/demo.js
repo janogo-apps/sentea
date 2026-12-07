@@ -1,4 +1,10 @@
-// Alumnos ficticios para pruebas (solo con ?demo=1). Teléfonos de ejemplo, no reales.
+// Datos de prueba (solo con ?demo=1). Alumnos y teléfonos ficticios, no reales.
+import { agregarAlumno, buscarTelefonoDuplicado } from './logic/alumnos.js';
+import { crearCiclo, suspendidosDe } from './logic/ciclos.js';
+import { suspenderJueves } from './logic/sesiones.js';
+import { marcarAsistencia } from './logic/asistencia.js';
+import { proximoJueves, sumarDias } from './logic/fechas.js';
+
 export const ALUMNOS_DEMO = [
   { nombre: 'Camila Rojas', telefono: '+56955550101', correo: 'camila@ejemplo.cl' },
   { nombre: 'Javiera Muñoz', telefono: '+56955550102', correo: 'javiera@ejemplo.cl' },
@@ -7,3 +13,41 @@ export const ALUMNOS_DEMO = [
   { nombre: 'Sofía Lagos', telefono: '+56955550105', correo: '' },
   { nombre: 'Ignacio Bravo', telefono: '+56955550106', correo: 'ignacio@ejemplo.cl' }
 ];
+
+// Escenario relativo al próximo jueves (T0), con el jueves T0-14 suspendido:
+// Camila en su última clase (pagado), Martín en la 3 (pagado), Javiera en la 2 (pagado),
+// Ignacio en la 2 sin pago (vencido), Daniela empieza en T0 sin pago (pendiente)
+// y Sofía sin ciclo en T0, con una clase suelta en T0+7.
+const PLAN = {
+  'Camila Rojas': { tipo: 'ciclo4', desde: -28, pagado: true, asist: { '-28': 'asistio', '-21': 'asistio', '-7': 'asistio' } },
+  'Martín Soto': { tipo: 'ciclo4', desde: -21, pagado: true, asist: { '-21': 'asistio', '-7': 'falto' } },
+  'Javiera Muñoz': { tipo: 'ciclo4', desde: -7, pagado: true, asist: { '-7': 'asistio' } },
+  'Ignacio Bravo': { tipo: 'ciclo4', desde: -7, pagado: false, asist: { '-7': 'aviso' } },
+  'Daniela Vera': { tipo: 'ciclo4', desde: 0, pagado: false, asist: {} },
+  'Sofía Lagos': { tipo: 'suelta', desde: 7, pagado: true, asist: {} }
+};
+
+export function cargarEscenarioDemo(estado, hoy) {
+  let e = estado;
+  for (const datos of ALUMNOS_DEMO) {
+    if (!buscarTelefonoDuplicado(e, datos.telefono)) e = agregarAlumno(e, datos, { hoy: sumarDias(hoy, -60) }).estado;
+  }
+  const t0 = proximoJueves(hoy);
+  const suspendido = sumarDias(t0, -14);
+  if (!suspendidosDe(e).has(suspendido)) e = suspenderJueves(e, suspendido, { confirmado: true }).estado;
+
+  for (const datos of ALUMNOS_DEMO) {
+    const alumno = e.alumnos.find((a) => a.activo && a.telefono === datos.telefono);
+    if (!alumno || e.ciclos.some((c) => c.alumnoId === alumno.id)) continue;
+    const plan = PLAN[datos.nombre];
+    const r = crearCiclo(e, { alumnoId: alumno.id, tipo: plan.tipo, fechaInicio: sumarDias(t0, plan.desde) });
+    e = r.estado;
+    if (plan.pagado) {
+      e = { ...e, pagos: [...e.pagos, { id: 'demo-' + r.ciclo.id, cicloId: r.ciclo.id, alumnoId: alumno.id, monto: r.ciclo.precio, medio: 'transferencia', fecha: sumarDias(r.ciclo.fechaInicio, -2) }] };
+    }
+    for (const [d, valor] of Object.entries(plan.asist)) {
+      e = marcarAsistencia(e, { alumnoId: alumno.id, fecha: sumarDias(t0, Number(d)), estado: valor }).estado;
+    }
+  }
+  return { estado: e, advertencias: [] };
+}

@@ -1,0 +1,167 @@
+// Ciclos de clases. Módulo puro. Fechas "YYYY-MM-DD".
+//
+// Un ciclo consume jueves consecutivos desde fechaInicio, saltando los suspendidos,
+// hasta juntar clasesTotales + extras. Toda clase se consume, asista o no.
+//
+// inicioSolicitado guarda el jueves elegido al crear el ciclo. Si una suspensión alarga
+// el ciclo anterior del mismo alumno hasta pisar el siguiente, reacomodarCiclos corre
+// el siguiente (fechaInicio); si después se reactiva el jueves, vuelve a su inicio solicitado.
+import { esJueves, sumarDias, fechaCorta } from './fechas.js';
+
+export const TIPOS = Object.freeze({
+  ciclo4: { clases: 4, precio: 'precioCiclo', nombre: 'Ciclo de 4 clases' },
+  suelta: { clases: 1, precio: 'precioSuelta', nombre: 'Clase suelta' },
+  prueba: { clases: 1, precio: 'precioPrueba', nombre: 'Clase de prueba' }
+});
+
+export function suspendidosDe(estado) {
+  return new Set(estado.sesiones.filter((s) => s.suspendida).map((s) => s.fecha));
+}
+
+const comoSet = (s) => (s instanceof Set ? s : new Set(s ?? []));
+
+export function juevesDelCiclo(ciclo, suspendidos) {
+  const susp = comoSet(suspendidos);
+  const total = ciclo.clasesTotales + (ciclo.extras ?? 0);
+  const out = [];
+  let f = ciclo.fechaInicio;
+  for (let i = 0; out.length < total && i < 1000; i++) {
+    if (!susp.has(f)) out.push(f);
+    f = sumarDias(f, 7);
+  }
+  return out;
+}
+
+// Todos los jueves desde el inicio hasta el último, marcando los suspendidos.
+export function calendarioCiclo(ciclo, suspendidos) {
+  const susp = comoSet(suspendidos);
+  const ultimo = ultimoJueves(ciclo, susp);
+  const out = [];
+  let n = 0;
+  for (let f = ciclo.fechaInicio; f <= ultimo; f = sumarDias(f, 7)) {
+    if (susp.has(f)) out.push({ fecha: f, suspendida: true, n: null });
+    else out.push({ fecha: f, suspendida: false, n: ++n });
+  }
+  return out;
+}
+
+export function claseNumero(ciclo, fecha, suspendidos) {
+  const jueves = juevesDelCiclo(ciclo, suspendidos);
+  const i = jueves.indexOf(fecha);
+  return i < 0 ? null : { n: i + 1, total: jueves.length };
+}
+
+export function primerJuevesEfectivo(ciclo, suspendidos) {
+  return juevesDelCiclo(ciclo, suspendidos)[0];
+}
+
+export function ultimoJueves(ciclo, suspendidos) {
+  return juevesDelCiclo(ciclo, suspendidos).at(-1);
+}
+
+export function ciclosDeAlumno(estado, alumnoId) {
+  return estado.ciclos.filter((c) => c.alumnoId === alumnoId).sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio));
+}
+
+// Ciclo que cubre esa fecha (desde su inicio hasta su último jueves), o undefined.
+export function cicloVigente(estado, alumnoId, fecha) {
+  const susp = suspendidosDe(estado);
+  return estado.ciclos.find((c) => c.alumnoId === alumnoId && c.fechaInicio <= fecha && fecha <= ultimoJueves(c, susp));
+}
+
+// pagos: lista de { cicloId, ... }. hoy: "YYYY-MM-DD".
+export function estadoPago(ciclo, pagos, hoy, suspendidos) {
+  if (pagos.some((p) => p.cicloId === ciclo.id)) return 'pagado';
+  return hoy <= primerJuevesEfectivo(ciclo, suspendidos) ? 'pendiente' : 'vencido';
+}
+
+// Lo que se muestra del alumno a la fecha `hoy`.
+// { tipo: 'vigente', ciclo, n, total } (n = próxima clase o la de hoy) | { tipo: 'proximo', ciclo, inicio } | null
+export function resumenCiclo(estado, alumnoId, hoy) {
+  const susp = suspendidosDe(estado);
+  const v = cicloVigente(estado, alumnoId, hoy);
+  if (v) {
+    const jueves = juevesDelCiclo(v, susp);
+    return { tipo: 'vigente', ciclo: v, n: jueves.findIndex((f) => f >= hoy) + 1, total: jueves.length };
+  }
+  const fut = ciclosDeAlumno(estado, alumnoId).find((c) => c.fechaInicio > hoy);
+  return fut ? { tipo: 'proximo', ciclo: fut, inicio: primerJuevesEfectivo(fut, susp) } : null;
+}
+
+export function etiquetaClase(ciclo, n, total) {
+  if (ciclo.tipo === 'suelta') return 'Clase suelta';
+  if (ciclo.tipo === 'prueba') return 'Clase de prueba';
+  return `Clase ${n} de ${total}`;
+}
+
+// Jueves sugerido para un ciclo nuevo: el siguiente al fin del último ciclo si termina hoy o después; si no, el próximo jueves.
+export function inicioSugerido(estado, alumnoId, hoy, proximo) {
+  const susp = suspendidosDe(estado);
+  let ultimo = null;
+  for (const c of ciclosDeAlumno(estado, alumnoId)) {
+    const u = ultimoJueves(c, susp);
+    if (!ultimo || u > ultimo) ultimo = u;
+  }
+  return ultimo && ultimo >= proximo ? sumarDias(ultimo, 7) : proximo;
+}
+
+function nuevoId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
+export function crearCiclo(estado, { alumnoId, tipo, fechaInicio }, opts = {}) {
+  if (!estado.alumnos.some((a) => a.id === alumnoId)) throw new Error('No se encontró el alumno.');
+  const def = TIPOS[tipo];
+  if (!def) throw new Error('Tipo de ciclo desconocido.');
+  if (!esJueves(fechaInicio)) throw new Error('La fecha de inicio debe ser un jueves.');
+  const ciclo = {
+    id: opts.id ?? nuevoId(),
+    alumnoId,
+    tipo,
+    fechaInicio,
+    inicioSolicitado: fechaInicio,
+    clasesTotales: def.clases,
+    precio: estado.config[def.precio],
+    extras: 0,
+    recuperaciones: []
+  };
+  const susp = suspendidosDe(estado);
+  const fin = ultimoJueves(ciclo, susp);
+  for (const otro of ciclosDeAlumno(estado, alumnoId)) {
+    const otroFin = ultimoJueves(otro, susp);
+    if (ciclo.fechaInicio <= otroFin && otro.fechaInicio <= fin) {
+      throw new Error(`Se solapa con otro ciclo de este alumno (${fechaCorta(otro.fechaInicio)} al ${fechaCorta(otroFin)}).`);
+    }
+  }
+  return { estado: { ...estado, ciclos: [...estado.ciclos, ciclo] }, ciclo };
+}
+
+// Recalcula fechaInicio de cada ciclo para que los de un mismo alumno no se pisen
+// tras suspender o reactivar jueves, y reasocia cada asistencia a su ciclo vigente.
+export function reacomodarCiclos(estado) {
+  const susp = suspendidosDe(estado);
+  const porAlumno = new Map();
+  for (const c of estado.ciclos) {
+    if (!porAlumno.has(c.alumnoId)) porAlumno.set(c.alumnoId, []);
+    porAlumno.get(c.alumnoId).push(c);
+  }
+  const nuevos = new Map();
+  for (const lista of porAlumno.values()) {
+    const pedido = (c) => c.inicioSolicitado ?? c.fechaInicio;
+    lista.sort((a, b) => pedido(a).localeCompare(pedido(b)));
+    let prevUltimo = null;
+    for (const c of lista) {
+      const inicio = prevUltimo && pedido(c) <= prevUltimo ? sumarDias(prevUltimo, 7) : pedido(c);
+      const nc = inicio === c.fechaInicio ? c : { ...c, fechaInicio: inicio };
+      nuevos.set(c.id, nc);
+      prevUltimo = ultimoJueves(nc, susp);
+    }
+  }
+  const e = { ...estado, ciclos: estado.ciclos.map((c) => nuevos.get(c.id)) };
+  e.asistencias = estado.asistencias.map((a) => {
+    const v = cicloVigente(e, a.alumnoId, a.fecha);
+    return v && v.id !== a.cicloId ? { ...a, cicloId: v.id } : a;
+  });
+  return e;
+}
