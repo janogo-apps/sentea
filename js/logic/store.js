@@ -1,6 +1,6 @@
 // Estado de la app y su esquema versionado. Módulo puro: sin DOM ni storage.
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const CONFIG_POR_DEFECTO = Object.freeze({
   precioCiclo: 34000,
@@ -23,9 +23,25 @@ export function crearEstadoVacio() {
   };
 }
 
+// Id de una asistencia: hay una sola por alumno y jueves, así que se deriva de ambos.
+export const idAsistencia = (alumnoId, fecha) => `as:${alumnoId}:${fecha}`;
+
+// v1 -> v2 (F5, confirmación previa): asistio -> confirmado; falto y aviso -> no_asiste.
+// Cada asistencia recibe su id (lo usa la recuperación de un justificado).
+export const ESTADO_V1_A_V2 = Object.freeze({ asistio: 'confirmado', falto: 'no_asiste', aviso: 'no_asiste' });
+
 // MIGRACIONES[n] recibe un estado vN y devuelve uno vN+1.
 // Al subir SCHEMA_VERSION, agregar aquí el paso correspondiente (y su test).
-const MIGRACIONES = {};
+const MIGRACIONES = {
+  1: (e) => {
+    if (Array.isArray(e.asistencias)) {
+      e.asistencias = e.asistencias.map((a) => (a && typeof a === 'object'
+        ? { ...a, id: a.id ?? idAsistencia(a.alumnoId, a.fecha), estado: ESTADO_V1_A_V2[a.estado] ?? a.estado }
+        : a));
+    }
+    return e;
+  }
+};
 
 export function migrar(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {

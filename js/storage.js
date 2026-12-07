@@ -1,5 +1,5 @@
 // Adaptador de localStorage. Guarda después de cada cambio.
-import { crearEstadoVacio, serializar, deserializar } from './logic/store.js';
+import { crearEstadoVacio, serializar, deserializar, SCHEMA_VERSION } from './logic/store.js';
 
 export const CLAVE = 'sentea:v1';
 let estado = null;
@@ -14,6 +14,12 @@ export function cargar() {
   }
   try {
     estado = deserializar(texto);
+    // Si los datos eran de un esquema anterior, se guardan ya migrados (con copia del original).
+    const previa = JSON.parse(texto).schemaVersion;
+    if (previa < SCHEMA_VERSION) {
+      localStorage.setItem(`${CLAVE}:antes-de-migrar-v${previa}`, texto);
+      guardar();
+    }
     return { estado, error: null };
   } catch (error) {
     localStorage.setItem(`${CLAVE}:ilegible:${Date.now()}`, texto);

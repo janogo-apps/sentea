@@ -7,6 +7,7 @@ import { iniciarRespaldo } from './ui/respaldo.js';
 import { iniciarHoy } from './ui/hoy.js';
 import { iniciarPagos } from './ui/pagos.js';
 import { iniciarResumen } from './ui/resumen.js';
+import { iniciarAvisos } from './ui/avisos.js';
 
 const MARCA_ACTUALIZACION = 'sentea:recarga-por-actualizacion';
 
@@ -62,5 +63,6 @@ iniciarAlumnos();
 iniciarHoy();
 iniciarPagos();
 iniciarResumen();
+iniciarAvisos();
 iniciarRespaldo();
 iniciarServiceWorker();

@@ -165,9 +165,9 @@ test('suspender un jueves corre los ciclos; reactivarlo los devuelve', () => {
 test('suspender con asistencias: devuelve el conteo y las borra al confirmar', () => {
   let e = crearCiclo(base(), { alumnoId: 'ana', tipo: 'ciclo4', fechaInicio: '2026-12-03' }).estado;
   e = crearCiclo(e, { alumnoId: 'bea', tipo: 'ciclo4', fechaInicio: '2026-12-03' }).estado;
-  e = marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'asistio' }).estado;
-  e = marcarAsistencia(e, { alumnoId: 'bea', fecha: '2026-12-10', estado: 'falto' }).estado;
-  e = marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-03', estado: 'asistio' }).estado;
+  e = marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'confirmado' }).estado;
+  e = marcarAsistencia(e, { alumnoId: 'bea', fecha: '2026-12-10', estado: 'no_asiste' }).estado;
+  e = marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-03', estado: 'confirmado' }).estado;
   const sin = suspenderJueves(e, '2026-12-10');
   assert.equal(sin.requiereConfirmacion, true);
   assert.equal(sin.asistencias, 2);
@@ -180,23 +180,24 @@ test('suspender con asistencias: devuelve el conteo y las borra al confirmar', (
 
 test('marcar asistencia: asocia el ciclo, desmarca y reemplaza', () => {
   let e = crearCiclo(base(), { alumnoId: 'ana', tipo: 'ciclo4', fechaInicio: '2026-12-03' }, { id: 'a1' }).estado;
-  e = marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'asistio' }).estado;
-  assert.deepEqual(e.asistencias, [{ alumnoId: 'ana', cicloId: 'a1', fecha: '2026-12-10', estado: 'asistio' }]);
-  e = marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'aviso' }).estado;
+  e = marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'confirmado' }).estado;
+  assert.deepEqual(e.asistencias, [{ id: 'as:ana:2026-12-10', alumnoId: 'ana', cicloId: 'a1', fecha: '2026-12-10', estado: 'confirmado' }]);
+  e = marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'no_asiste' }).estado;
   assert.equal(e.asistencias.length, 1);
-  assert.equal(e.asistencias[0].estado, 'aviso');
+  assert.equal(e.asistencias[0].estado, 'no_asiste');
+  assert.throws(() => marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'asistio' }), /desconocido/, 'los estados v1 ya no se aceptan');
   e = marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: null }).estado;
   assert.equal(e.asistencias.length, 0);
 });
 
 test('marcar asistencia sin ciclo o en jueves suspendido se rechaza', () => {
   let e = crearCiclo(base(), { alumnoId: 'ana', tipo: 'ciclo4', fechaInicio: '2026-12-03' }).estado;
-  assert.throws(() => marcarAsistencia(e, { alumnoId: 'bea', fecha: '2026-12-10', estado: 'asistio' }), /ciclo vigente/);
-  assert.throws(() => marcarAsistencia(e, { alumnoId: 'ana', fecha: '2027-01-07', estado: 'asistio' }), /ciclo vigente/);
-  assert.throws(() => marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-11', estado: 'asistio' }), /jueves/);
+  assert.throws(() => marcarAsistencia(e, { alumnoId: 'bea', fecha: '2026-12-10', estado: 'confirmado' }), /ciclo vigente/);
+  assert.throws(() => marcarAsistencia(e, { alumnoId: 'ana', fecha: '2027-01-07', estado: 'confirmado' }), /ciclo vigente/);
+  assert.throws(() => marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-11', estado: 'confirmado' }), /jueves/);
   assert.throws(() => marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'tarde' }), /desconocido/);
   e = suspenderJueves(e, '2026-12-10').estado;
-  assert.throws(() => marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'asistio' }), /suspendido/);
+  assert.throws(() => marcarAsistencia(e, { alumnoId: 'ana', fecha: '2026-12-10', estado: 'confirmado' }), /suspendido/);
 });
 
 test('vista de Hoy: filas y alertas', () => {

@@ -26,6 +26,7 @@ export function vistaJueves(estado, fecha, hoy) {
       etiqueta: etiquetaClase(ciclo, num.n, num.total),
       pago: estadoPago(ciclo, estado.pagos, hoy, susp),
       asistencia: asistenciaDe(estado, alumno.id, fecha)?.estado ?? null,
+      nota: asistenciaDe(estado, alumno.id, fecha)?.nota ?? null,
       tieneSiguiente: ciclosDeAlumno(estado, alumno.id).some((c) => c.fechaInicio > fin)
     });
   }
@@ -49,7 +50,7 @@ export function vistaJueves(estado, fecha, hoy) {
     }
   }
 
-  const conteo = { asistio: 0, falto: 0, aviso: 0 };
-  for (const f of filas) if (f.asistencia) conteo[f.asistencia]++;
+  const conteo = { confirmado: 0, no_asiste: 0, justificado: 0, sin_confirmar: 0 };
+  for (const f of filas) conteo[f.asistencia ?? 'sin_confirmar']++;
   return { fecha, suspendido, filas, alertas, conteo };
 }

@@ -516,3 +516,22 @@ div.tarjeta { cursor: default; }
 .recuperacion { display: flex; flex-direction: column; gap: 6px; }
 .recuperaciones { margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--texto-suave); }
 .recuperacion__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- F5: aviso de confirmación, nota de justificado ---------- */
+.banner-confirmar {
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border: 1px solid var(--bosque);
+  border-radius: 12px;
+  background: var(--salvia);
+  color: var(--bosque);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+.banner-confirmar::after { content: ' →'; }
+.banner-confirmar:focus-visible { outline: 2px solid var(--bosque); outline-offset: 2px; }
+.asistencia__nota { margin: 0; font-size: 13px; color: var(--texto-suave); }
+.fecha--boton { min-height: var(--tap); min-width: var(--tap); color: inherit; font: inherit; font-size: 13px; }
+textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; resize: vertical; }
+.campo textarea:focus { outline: 2px solid var(--bosque); outline-offset: 0; border-color: var(--bosque); }

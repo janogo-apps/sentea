@@ -24,12 +24,14 @@ const PRUEBA_DEMO = { nombre: 'Valentina Pérez', telefono: '+56955550107', corr
 // Camila en su última clase (pagado), Martín en la 3 (pagado), Javiera en la 2 (pagado),
 // Ignacio en la 2 sin pago (vencido), Daniela empieza en T0 sin pago (pendiente)
 // Sofía sin ciclo en T0, con una clase suelta en T0+7, y Valentina con una clase de prueba gratis en T0.
+// Asistencia con los 4 estados: confirmados, Martín no asiste en T0-7, Ignacio justificado en T0-7
+// (su ciclo se alarga), Javiera ya confirmada para T0 y el resto "sin confirmar" (aviso en Hoy).
 // Pagos en transferencia y efectivo, repartidos en dos meses (pagos 2 días antes de empezar, o hoy si eso es futuro).
 const PLAN = {
-  'Camila Rojas': { tipo: 'ciclo4', desde: -28, pagado: 'transferencia', asist: { '-28': 'asistio', '-21': 'asistio', '-7': 'asistio' } },
-  'Martín Soto': { tipo: 'ciclo4', desde: -21, pagado: 'efectivo', asist: { '-21': 'asistio', '-7': 'falto' } },
-  'Javiera Muñoz': { tipo: 'ciclo4', desde: -7, pagado: 'transferencia', asist: { '-7': 'asistio' } },
-  'Ignacio Bravo': { tipo: 'ciclo4', desde: -7, pagado: false, asist: { '-7': 'aviso' } },
+  'Camila Rojas': { tipo: 'ciclo4', desde: -28, pagado: 'transferencia', asist: { '-28': 'confirmado', '-21': 'confirmado', '-7': 'confirmado' } },
+  'Martín Soto': { tipo: 'ciclo4', desde: -21, pagado: 'efectivo', asist: { '-21': 'confirmado', '-7': 'no_asiste' } },
+  'Javiera Muñoz': { tipo: 'ciclo4', desde: -7, pagado: 'transferencia', asist: { '-7': 'confirmado', '0': 'confirmado' } },
+  'Ignacio Bravo': { tipo: 'ciclo4', desde: -7, pagado: false, asist: { '-7': { estado: 'justificado', nota: 'Control médico' } } },
   'Daniela Vera': { tipo: 'ciclo4', desde: 0, pagado: false, asist: {} },
   'Sofía Lagos': { tipo: 'suelta', desde: 7, pagado: 'efectivo', asist: {} }
 };
@@ -54,7 +56,8 @@ export function cargarEscenarioDemo(estado, hoy) {
       e = registrarPago(e, { cicloId: r.ciclo.id, medio: plan.pagado, fecha: f < hoy ? f : hoy }, { hoy }).estado;
     }
     for (const [d, valor] of Object.entries(plan.asist)) {
-      e = marcarAsistencia(e, { alumnoId: alumno.id, fecha: sumarDias(t0, Number(d)), estado: valor }).estado;
+      const { estado: est, nota } = typeof valor === 'string' ? { estado: valor } : valor;
+      e = marcarAsistencia(e, { alumnoId: alumno.id, fecha: sumarDias(t0, Number(d)), estado: est, nota }).estado;
     }
   }
   // Reserva de prueba (Valentina) y una recuperación para Martín.

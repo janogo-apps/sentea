@@ -4,6 +4,9 @@
 // 4 pestañas y varias hojas, recarga, y falla si hay errores en la consola o algún paso no se cumple.
 // También comprueba que todos los archivos del shell de sw.js respondan 200.
 //
+// La página corre con una fecha fija (HUMO_HOY, por defecto el lunes 2026-12-07 a las 10:00) para que
+// el escenario de prueba y el aviso de confirmación (lunes a jueves) sean siempre iguales.
+//
 // Uso: node scripts/humo.mjs   (o npm run humo). CHROME_PATH permite indicar otro Chrome/Chromium.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
@@ -20,6 +23,18 @@ const CHROME = process.env.CHROME_PATH ?? [
 ].find(existsSync);
 // Ruido externo que no depende de la app (fuentes de Google sin conexión, etc.).
 const IGNORAR = /fonts\.(googleapis|gstatic)\.com/;
+const HOY = process.env.HUMO_HOY ?? '2026-12-07';
+// Reloj fijo dentro de la página: new Date() y Date.now() parten de HOY a las 10:00 y avanzan normal.
+const RELOJ = `(() => {
+  const Real = Date;
+  const [y, m, d] = ${JSON.stringify(HOY)}.split('-').map(Number);
+  const delta = new Real(y, m - 1, d, 10, 0, 0).getTime() - Real.now();
+  class Fija extends Real {
+    constructor(...a) { if (a.length) super(...a); else super(Real.now() + delta); }
+    static now() { return Real.now() + delta; }
+  }
+  globalThis.Date = Fija;
+})();`;
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const procesos = [];
@@ -94,7 +109,20 @@ const PASOS_1 = async () => {
   ver(!$('#splash'), 'tocar la animación de inicio la salta');
   $('#btn-demo').click();
   await pausa(50);
-  ver(JSON.parse(localStorage.getItem('sentea:v1')).alumnos.length >= 7, 'datos de prueba cargados y guardados');
+  const datos = JSON.parse(localStorage.getItem('sentea:v1'));
+  ver(datos.alumnos.length >= 7 && datos.schemaVersion === 2, 'datos de prueba cargados y guardados (esquema v2)');
+
+  // Aviso de confirmación: visible en Hoy y Alumnos, antes del de respaldo, y lleva al jueves.
+  const banner = $('#tab-hoy [data-ir-confirmar]');
+  ver(!banner.hidden && /^Pendiente: confirmar \d+ alumnos? para el jueves \d\d-[a-z]{3}$/.test(banner.textContent), `aviso de confirmación visible («${banner.textContent}»)`);
+  ver(!$('#tab-alumnos [data-ir-confirmar]').hidden, 'aviso de confirmación también en Alumnos');
+  const orden = [...$('#tab-hoy').children].filter((x) => !x.hidden).map((x) => x.className);
+  ver(orden.indexOf('banner-confirmar') === 0 && orden.indexOf('banner-respaldo') === 1, 'el aviso de confirmar va antes que el de respaldo');
+  $('#hoy .semana__btn:last-of-type').click();
+  $('[data-tab="alumnos"]').click();
+  $('#tab-alumnos [data-ir-confirmar]').click();
+  await pausa(30);
+  ver(!$('#tab-hoy').hidden && !$('#hoy .semana__hoy'), 'tocar el aviso lleva a Hoy, al jueves pendiente');
 
   for (const tab of ['hoy', 'alumnos', 'pagos', 'resumen']) {
     $(`[data-tab="${tab}"]`).click();
@@ -105,6 +133,23 @@ const PASOS_1 = async () => {
   // Hoy
   $('[data-tab="hoy"]').click();
   ver($('#hoy .asistencia') && $('#hoy .alerta'), 'Hoy: filas de asistencia y alertas');
+  ver(/\d+ confirmados? · \d+ no asisten? · \d+ sin confirmar/.test($('#hoy-conteo').textContent), 'Hoy: encabezado con confirmados, no asisten y sin confirmar');
+  // Justificado: la nota es obligatoria, alarga el ciclo y se puede quitar.
+  const tarjetaDe = (n) => [...document.querySelectorAll('#hoy .asistencia')].find((t) => t.innerText.startsWith(n));
+  const etiquetaDaniela = tarjetaDe('Daniela').querySelector('.etiqueta').textContent;
+  boton('Justificado', tarjetaDe('Daniela')).click();
+  ver(hoja.open && $('#hoja h2').textContent === 'Justificar inasistencia' && $('#hoja #f-nota'), 'Hoy: hoja de Justificado');
+  $('#hoja form').requestSubmit();
+  ver(hoja.open && /nota/.test($('#hoja #f-nota-error').textContent), 'Justificado: sin nota se rechaza');
+  $('#hoja #f-nota').value = 'Prueba de humo';
+  $('#hoja form').requestSubmit();
+  ver(!hoja.open && /Justificado: Prueba de humo/.test(tarjetaDe('Daniela').innerText), 'Justificado: la nota se ve bajo el nombre');
+  ver(/de 5$/.test(tarjetaDe('Daniela').querySelector('.etiqueta').textContent), 'Justificado: el ciclo pasa a 5 clases');
+  boton('Justificado', tarjetaDe('Daniela')).click();
+  boton('Quitar justificación', hoja).click();
+  ver(tarjetaDe('Daniela').querySelector('.etiqueta').textContent === etiquetaDaniela, 'Justificado: al quitarlo el ciclo vuelve a 4 clases');
+  boton('Confirmado', tarjetaDe('Daniela')).click();
+  ver(tarjetaDe('Daniela').querySelector('[aria-pressed="true"]')?.textContent === 'Confirmado', 'Confirmado: queda marcado');
   $('#hoy .semana__btn:last-of-type').click();
   ver($('#hoy h1').textContent.startsWith('Jueves'), 'Hoy: navegar al jueves siguiente');
   $('#hoy .semana__hoy')?.click();
@@ -191,6 +236,7 @@ async function main() {
   await cdp.enviar('Page.enable');
   await cdp.enviar('Runtime.enable');
   await cdp.enviar('Log.enable');
+  await cdp.enviar('Page.addScriptToEvaluateOnNewDocument', { source: RELOJ });
 
   const correr = async (fn) => {
     const r = await cdp.enviar('Runtime.evaluate', { expression: `(${fn})()`, awaitPromise: true, returnByValue: true });

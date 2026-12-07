@@ -20,10 +20,17 @@ export function suspenderJueves(estado, fecha, { confirmado = false } = {}) {
   if (suspendidosDe(estado).has(fecha)) throw new Error('Ese jueves ya está suspendido.');
   const n = asistenciasDelDia(estado, fecha).length;
   if (n > 0 && !confirmado) return { estado, requiereConfirmacion: true, asistencias: n, asistenciasBorradas: 0 };
+  // Un justificado borrado se lleva su recuperación (el jueves suspendido ya no consume clase).
+  const justificados = new Set(asistenciasDelDia(estado, fecha).filter((a) => a.estado === 'justificado').map((a) => a.id));
   const e = {
     ...estado,
     sesiones: [...estado.sesiones, { fecha, suspendida: true }],
-    asistencias: estado.asistencias.filter((a) => a.fecha !== fecha)
+    asistencias: estado.asistencias.filter((a) => a.fecha !== fecha),
+    ciclos: estado.ciclos.map((c) => {
+      const recs = c.recuperaciones ?? [];
+      const quedan = recs.filter((r) => !justificados.has(r.asistenciaId));
+      return quedan.length === recs.length ? c : { ...c, extras: c.extras - (recs.length - quedan.length), recuperaciones: quedan };
+    })
   };
   return { estado: reacomodarCiclos(e), requiereConfirmacion: false, asistencias: n, asistenciasBorradas: n };
 }

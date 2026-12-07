@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crearEstadoVacio, migrar, serializar, deserializar, SCHEMA_VERSION } from '../js/logic/store.js';
 
-test('estado vacío tiene el esquema v1 con config por defecto', () => {
+test('estado vacío tiene el esquema v2 con config por defecto', () => {
   const e = crearEstadoVacio();
-  assert.equal(e.schemaVersion, 1);
+  assert.equal(e.schemaVersion, 2);
   assert.deepEqual(e.config, { precioCiclo: 34000, precioSuelta: 10000, precioPrueba: 0 });
   assert.deepEqual(e.meta, { ultimoRespaldo: null, pruebaGratisMigrada: true });
   for (const k of ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos']) assert.deepEqual(e[k], []);

@@ -33,9 +33,9 @@ test('resumenMes: mes con suspensión, solo cuenta hasta hoy y jueves con asiste
   e = crearCiclo(e, { alumnoId: 'ana', tipo: 'ciclo4', fechaInicio: '2026-12-03' }).estado;
   e = crearCiclo(e, { alumnoId: 'bea', tipo: 'ciclo4', fechaInicio: '2026-12-03' }).estado;
   e = suspenderJueves(e, '2026-12-10').estado;
-  e = marcar(e, 'ana', '2026-12-03', 'asistio');
-  e = marcar(e, 'ana', '2026-12-17', 'asistio');
-  e = marcar(e, 'bea', '2026-12-17', 'falto');
+  e = marcar(e, 'ana', '2026-12-03', 'confirmado');
+  e = marcar(e, 'ana', '2026-12-17', 'confirmado');
+  e = marcar(e, 'bea', '2026-12-17', 'no_asiste');
   // 24/12 sin asistencias marcadas: no cuenta como realizada. 31/12 es futuro respecto de HOY.
   const r = resumenMes(e, { mes: '2026-12', hoy: HOY });
   assert.equal(r.suspendidas, 1);
@@ -46,31 +46,33 @@ test('resumenMes: mes con suspensión, solo cuenta hasta hoy y jueves con asiste
   assert.equal(resumenMes(e, { mes: '2026-12', hoy: '2026-12-16' }).clasesRealizadas, 1);
 });
 
-test('resumenMes: el promedio cuenta los avisos como no asistencia', () => {
+test('resumenMes: el promedio es confirmados / (confirmados + no asiste); el justificado no cuenta', () => {
   let e = con('Ana', 'Bea', 'Caro', 'Dani');
   for (const id of ['ana', 'bea', 'caro', 'dani']) e = crearCiclo(e, { alumnoId: id, tipo: 'ciclo4', fechaInicio: '2026-12-03' }).estado;
-  e = marcar(e, 'ana', '2026-12-03', 'asistio');
-  e = marcar(e, 'bea', '2026-12-03', 'asistio');
-  e = marcar(e, 'caro', '2026-12-03', 'aviso');
-  e = marcar(e, 'dani', '2026-12-03', 'falto');
+  e = marcar(e, 'ana', '2026-12-03', 'confirmado');
+  e = marcar(e, 'bea', '2026-12-03', 'confirmado');
+  e = marcarAsistencia(e, { alumnoId: 'caro', fecha: '2026-12-03', estado: 'justificado', nota: 'Médico' }).estado;
+  e = marcar(e, 'dani', '2026-12-03', 'no_asiste');
   const r = resumenMes(e, { mes: '2026-12', hoy: HOY });
-  assert.equal(r.asistenciaPromedio, 50);
-  assert.deepEqual(r.asistencias, { asistio: 2, falto: 1, aviso: 1 });
+  assert.equal(r.asistenciaPromedio, 67);
+  assert.deepEqual(r.asistencias, { confirmado: 2, no_asiste: 1, justificado: 1 });
   assert.equal(resumenMes(e, { mes: '2026-11', hoy: HOY }).asistenciaPromedio, null);
 });
 
 test('resumenMes: top 3 con empates (por nombre), solo activos, cifras separadas', () => {
   let e = con('Zoe', 'Ana', 'Beto', 'Ñandú', 'Eli');
   for (const id of ['zoe', 'ana', 'beto', 'ñandú', 'eli']) e = crearCiclo(e, { alumnoId: id, tipo: 'ciclo4', fechaInicio: '2026-12-03' }).estado;
-  for (const f of ['2026-12-03', '2026-12-10']) for (const id of ['zoe', 'ana', 'beto', 'ñandú']) e = marcar(e, id, f, 'asistio');
-  e = marcar(e, 'eli', '2026-12-03', 'falto');
-  e = marcar(e, 'eli', '2026-12-10', 'aviso');
-  e = marcar(e, 'zoe', '2026-12-17', 'falto');
-  e = marcar(e, 'ana', '2026-12-17', 'aviso');
-  e = marcar(e, 'beto', '2026-12-17', 'asistio');
+  for (const f of ['2026-12-03', '2026-12-10']) for (const id of ['zoe', 'ana', 'beto', 'ñandú']) e = marcar(e, id, f, 'confirmado');
+  e = marcar(e, 'eli', '2026-12-03', 'no_asiste');
+  e = marcar(e, 'eli', '2026-12-10', 'no_asiste');
+  e = marcar(e, 'zoe', '2026-12-17', 'no_asiste');
+  e = marcarAsistencia(e, { alumnoId: 'zoe', fecha: '2026-12-24', estado: 'justificado', nota: 'Viaje' }).estado;
+  e = marcar(e, 'ana', '2026-12-17', 'no_asiste');
+  e = marcar(e, 'ana', '2026-12-24', 'no_asiste');
+  e = marcar(e, 'beto', '2026-12-17', 'confirmado');
   const r = resumenMes(e, { mes: '2026-12', hoy: HOY });
-  assert.deepEqual(r.masConstantes.map((x) => [x.alumno.nombre, x.asistio]), [['Beto', 3], ['Ana', 2], ['Ñandú', 2]]);
-  assert.deepEqual(r.masInasistencias.map((x) => [x.alumno.nombre, x.falto, x.aviso]), [['Eli', 1, 1], ['Ana', 0, 1], ['Zoe', 1, 0]]);
+  assert.deepEqual(r.masConstantes.map((x) => [x.alumno.nombre, x.confirmado]), [['Beto', 3], ['Ana', 2], ['Ñandú', 2]]);
+  assert.deepEqual(r.masInasistencias.map((x) => [x.alumno.nombre, x.no_asiste, x.justificado]), [['Ana', 2, 0], ['Eli', 2, 0], ['Zoe', 1, 1]]);
   assert.equal(r.masConstantes[0].clases, 4, 'Beto tuvo 4 clases hasta el 28/12');
   e = desactivarAlumno(e, 'beto').estado;
   assert.ok(!resumenMes(e, { mes: '2026-12', hoy: HOY }).masConstantes.some((x) => x.alumno.id === 'beto'));
@@ -142,8 +144,8 @@ test('recuperación: cascada sobre el ciclo siguiente y vuelta al quitarla', () 
 test('quitar recuperación: con asistencia en el jueves extra se rechaza; sin ella se permite', () => {
   let e = crearCiclo(con('Ana'), { alumnoId: 'ana', tipo: 'ciclo4', fechaInicio: '2026-12-03' }, { id: 'a1' }).estado;
   e = otorgarRecuperacion(e, 'a1', { fecha: '2026-12-08' }).estado;
-  e = marcar(e, 'ana', '2026-12-31', 'asistio');
-  assert.throws(() => quitarRecuperacion(e, 'a1'), /ya tiene asistencia/);
+  e = marcar(e, 'ana', '2026-12-31', 'confirmado');
+  assert.throws(() => quitarRecuperacion(e, 'a1'), /ya tiene un estado marcado/);
   e = marcar(e, 'ana', '2026-12-31', null);
   assert.equal(quitarRecuperacion(e, 'a1').ciclo.extras, 0);
   assert.throws(() => quitarRecuperacion(quitarRecuperacion(e, 'a1').estado, 'a1'), /no tiene recuperaciones/);

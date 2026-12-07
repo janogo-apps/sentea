@@ -58,15 +58,16 @@ function render() {
         r.suspendidas ? plural(r.suspendidas, 'suspendida', 'suspendidas') : 'Sin suspensiones'),
       tarjeta('Asistencia promedio', r.asistenciaPromedio === null ? '—' : `${r.asistenciaPromedio} %`,
         r.asistenciaPromedio === null ? 'Sin asistencias marcadas'
-          : `${r.asistencias.asistio} asistió · ${r.asistencias.falto} faltó · ${r.asistencias.aviso} avisó`),
+          : `${plural(r.asistencias.confirmado, 'confirmado', 'confirmados')} · ${r.asistencias.no_asiste} no ${r.asistencias.no_asiste === 1 ? 'asiste' : 'asisten'}`,
+        r.asistencias.justificado ? `${plural(r.asistencias.justificado, 'justificado', 'justificados')} (no cuentan)` : null),
       tarjeta(`Cobrado en ${nombre}`, formatearMonto(r.cobrado.total),
         `Transferencia ${formatearMonto(r.cobrado.transferencia)}`, `Efectivo ${formatearMonto(r.cobrado.efectivo)}`),
       tarjeta('Por cobrar (a hoy)', formatearMonto(r.porCobrar.total),
         plural(r.porCobrar.cantidad, 'ciclo', 'ciclos'), r.porCobrar.vencidos ? plural(r.porCobrar.vencidos, 'vencido', 'vencidos') : null)
     ),
-    lista('Más constantes', r.masConstantes.map((x) => [x.alumno.nombre, `${x.asistio} de ${x.clases}`]), 'Aún no hay asistencias este mes.'),
+    lista('Más constantes', r.masConstantes.map((x) => [x.alumno.nombre, `${x.confirmado} de ${x.clases}`]), 'Aún no hay asistencias este mes.'),
     lista('Más inasistencias', r.masInasistencias.map((x) => [x.alumno.nombre,
-      [x.falto ? plural(x.falto, 'falta', 'faltas') : null, x.aviso ? plural(x.aviso, 'aviso', 'avisos') : null].filter(Boolean).join(' · ')]),
+      [x.no_asiste ? `${x.no_asiste} no asiste` : null, x.justificado ? plural(x.justificado, 'justificado', 'justificados') : null].filter(Boolean).join(' · ')]),
     'Nadie faltó este mes.')
   ].filter(Boolean));
 }

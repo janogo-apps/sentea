@@ -87,3 +87,8 @@ export function nombreMes(mes) {
 export function mesCorto(mes) {
   return MESES[Number(mes.slice(5, 7)) - 1].slice(0, 3);
 }
+
+// "2026-12-10" -> "10-dic"
+export function diaMesCorto(s) {
+  return `${s.slice(8, 10)}-${mesCorto(s)}`;
+}

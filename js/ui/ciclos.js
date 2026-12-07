@@ -14,7 +14,7 @@ import { pagoDeCiclo } from '../logic/pagos.js';
 
 export { chipPago };
 
-const MARCA = { asistio: '✓', falto: '✗', aviso: 'avisó' };
+const MARCA = { confirmado: '✓', no_asiste: '✗', justificado: 'J' };
 const precioTexto = (n) => (n === 0 ? 'Gratis' : formatearMonto(n));
 // Rango de un ciclo: "03/12 – 24/12", o una sola fecha si es de una clase.
 export const rango = (a, b) => (a === b ? fechaCorta(a) : `${fechaCorta(a)} – ${fechaCorta(b)}`);
@@ -47,7 +47,15 @@ export function seccionCiclos(alumno, { volver } = {}) {
       botonPago(estado, c, hoy, susp, volver),
       h('ul', { class: 'fechas', 'aria-label': 'Jueves del ciclo' },
         calendarioCiclo(c, susp).map((j) => {
-          const marca = j.suspendida ? null : MARCA[asistenciaDe(estado, alumno.id, j.fecha)?.estado];
+          const asis = j.suspendida ? null : asistenciaDe(estado, alumno.id, j.fecha);
+          const marca = MARCA[asis?.estado];
+          if (asis?.estado === 'justificado') {
+            return h('li', {}, h('button', {
+              type: 'button', class: 'fecha fecha--boton' + (j.fecha === hoy ? ' fecha--hoy' : ''),
+              'aria-label': `${fechaCorta(j.fecha)}, justificado. Ver nota`,
+              onclick: () => toast(`Justificado el ${fechaCorta(j.fecha)}: ${asis.nota}`, 6000)
+            }, fechaCorta(j.fecha), h('span', { class: 'fecha__marca' }, ' J')));
+          }
           return h('li', { class: 'fecha' + (j.suspendida ? ' fecha--suspendida' : '') + (j.fecha === hoy ? ' fecha--hoy' : '') },
             j.suspendida ? h('s', { 'aria-label': `${fechaCorta(j.fecha)} suspendido` }, fechaCorta(j.fecha)) : fechaCorta(j.fecha),
             marca ? h('span', { class: 'fecha__marca' }, ' ' + marca) : null);
@@ -75,12 +83,13 @@ export function seccionCiclos(alumno, { volver } = {}) {
 // Recuperaciones del ciclo (solo ciclo de 4 clases): lista y botones.
 function bloqueRecuperacion(ciclo, alumno, volver) {
   const recs = ciclo.recuperaciones ?? [];
+  const manuales = recs.filter((r) => !r.asistenciaId);
   return h('div', { class: 'recuperacion' },
     recs.length ? h('ul', { class: 'recuperaciones', 'aria-label': 'Recuperaciones' },
-      recs.map((r) => h('li', {}, `Recuperación otorgada el ${fechaCorta(r.fecha)}` + (r.motivo ? ` · ${r.motivo}` : '')))) : null,
+      recs.map((r) => h('li', {}, (r.asistenciaId ? `Justificado el ${fechaCorta(r.fecha)}` : `Recuperación otorgada el ${fechaCorta(r.fecha)}`) + (r.motivo ? ` · ${r.motivo}` : '')))) : null,
     h('div', { class: 'recuperacion__acciones' },
       h('button', { type: 'button', class: 'btn-chico', onclick: () => abrirOtorgarRecuperacion(ciclo, alumno, volver) }, 'Otorgar recuperación'),
-      recs.length ? h('button', {
+      manuales.length ? h('button', {
         type: 'button', class: 'btn-chico', onclick: () => {
           try {
             storage.actualizar((e) => quitarRecuperacion(e, ciclo.id));

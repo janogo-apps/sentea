@@ -5,19 +5,27 @@ import { vistaJueves } from '../logic/hoy.js';
 import { suspenderJueves, reactivarJueves } from '../logic/sesiones.js';
 import { marcarAsistencia } from '../logic/asistencia.js';
 import { fechaLocal, sumarDias, fechaLarga, fechaCorta, proximoJueves } from '../logic/fechas.js';
+import { ultimoJueves, suspendidosDe } from '../logic/ciclos.js';
+import { showTab } from './tabs.js';
 import { chipPago } from './chips.js';
 import { abrirRegistrarPago } from './pagos.js';
 import { abrirReservaPrueba } from './reservas.js';
 import { abrirDetalle } from './alumnos.js';
 
 let fecha = null; // jueves mostrado; null = el de esta semana
-const OPCIONES = [['asistio', 'Asistió'], ['falto', 'Faltó'], ['aviso', 'Avisó']];
+const OPCIONES = [['confirmado', 'Confirmado'], ['no_asiste', 'No asiste'], ['justificado', 'Justificado']];
 const CHIP_ALERTA = { pagar: 'chip chip--pendiente', vencido: 'chip chip--vencido', renovar: 'chip chip--salvia', sinCiclo: 'chip' };
 
 export function iniciarHoy() {
   document.addEventListener('sentea:cambio', render);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
   render();
+}
+
+// Lleva a la pestaña Hoy mostrando el jueves f (lo usa el aviso de confirmación).
+export function irAJueves(f) {
+  showTab('hoy');
+  ir(f === proximoJueves(fechaLocal()) ? null : f);
 }
 
 function ir(nueva) {
@@ -42,7 +50,12 @@ function render() {
     ? 'suspendida'
     : v.filas.length === 0
       ? 'sin alumnos'
-      : [plural(v.conteo.asistio, 'asistió', 'asistieron'), plural(v.conteo.falto, 'faltó', 'faltaron'), v.conteo.aviso ? plural(v.conteo.aviso, 'avisó', 'avisaron') : null].filter(Boolean).join(' · ');
+      : [
+        plural(v.conteo.confirmado, 'confirmado', 'confirmados'),
+        `${v.conteo.no_asiste} ${v.conteo.no_asiste === 1 ? 'no asiste' : 'no asisten'}`,
+        `${v.conteo.sin_confirmar} sin confirmar`,
+        v.conteo.justificado ? plural(v.conteo.justificado, 'justificado', 'justificados') : null
+      ].filter(Boolean).join(' · ');
 
   const nodos = [
     h('nav', { class: 'semana', 'aria-label': 'Cambiar de jueves' },
@@ -52,7 +65,7 @@ function render() {
     ),
     h('div', {},
       h('h1', { id: 'h-hoy' }, fechaLarga(f)),
-      h('p', { class: 'sub sub--pegado' }, `Clase de las 19:00 · ${resumen}`)
+      h('p', { class: 'sub sub--pegado', id: 'hoy-conteo' }, `Clase de las 19:00 · ${resumen}`)
     )
   ];
 
@@ -87,13 +100,14 @@ function tarjetaAsistencia(fila, f) {
       h('button', { type: 'button', class: 'asistencia__nombre', onclick: () => abrirDetalle(fila.alumno.id) }, fila.alumno.nombre),
       h('span', { class: 'etiqueta' }, fila.etiqueta)
     ),
+    fila.asistencia === 'justificado' ? h('p', { class: 'asistencia__nota' }, `Justificado: ${fila.nota}`) : null,
     h('div', {}, chipPago(fila.pago)),
     h('div', { class: 'asistencia__opciones', role: 'group', 'aria-label': `Asistencia de ${fila.alumno.nombre}` },
       OPCIONES.map(([valor, texto]) => {
         const on = fila.asistencia === valor;
         return h('button', {
           type: 'button', class: 'opcion-asistencia', 'aria-pressed': String(on),
-          onclick: () => marcar(fila.alumno.id, f, on ? null : valor)
+          onclick: () => (valor === 'justificado' ? abrirJustificar(fila, f) : marcar(fila.alumno.id, f, on ? null : valor))
         }, texto);
       })
     )
@@ -104,8 +118,44 @@ function marcar(alumnoId, f, valor) {
   try {
     storage.actualizar((e) => marcarAsistencia(e, { alumnoId, fecha: f, estado: valor }));
   } catch (err) {
-    toast(err.message, 5000);
+    toast(err.message, 6000);
   }
+}
+
+// Hoja "Justificar": nota obligatoria. Si ya estaba justificado, permite cambiar la nota o quitarlo.
+function abrirJustificar(fila, f) {
+  const ya = fila.asistencia === 'justificado';
+  const nota = h('textarea', { id: 'f-nota', rows: '3', maxlength: '200', autocapitalize: 'sentences', 'aria-describedby': 'f-nota-error' });
+  nota.value = ya ? fila.nota : '';
+  const error = h('p', { class: 'campo__error', id: 'f-nota-error', role: 'alert' });
+  const guardar = (valor) => {
+    try {
+      storage.actualizar((e) => marcarAsistencia(e, { alumnoId: fila.alumno.id, fecha: f, estado: valor, nota: nota.value }));
+    } catch (err) {
+      error.textContent = err.message;
+      if (valor) nota.focus();
+      return;
+    }
+    cerrarHoja();
+    if (valor && !ya) {
+      const est = storage.obtener();
+      const ciclo = est.ciclos.find((c) => c.id === fila.ciclo.id);
+      toast(`Justificado. El ciclo de ${fila.alumno.nombre} ahora termina el ${fechaCorta(ultimoJueves(ciclo, suspendidosDe(est)))}.`, 5000);
+    } else toast(valor ? 'Nota actualizada.' : 'Justificación quitada: el ciclo vuelve a su largo anterior.', 4000);
+  };
+  const form = h('form', { novalidate: true },
+    h('p', {}, `${fila.alumno.nombre} no asiste el ${fechaLarga(f).toLowerCase()} con justificación: esta clase no se consume y su ciclo suma una clase al final.`),
+    h('div', { class: 'campo' }, h('label', { for: 'f-nota' }, 'Nota (obligatoria)'), nota),
+    error,
+    h('div', { class: 'acciones' },
+      h('button', { type: 'button', class: 'btn', onclick: cerrarHoja }, 'Cancelar'),
+      h('button', { type: 'submit', class: 'btn btn--primario' }, ya ? 'Guardar nota' : 'Justificar')
+    ),
+    ya ? h('button', { type: 'button', class: 'btn btn--peligro', onclick: () => guardar(null) }, 'Quitar justificación') : null
+  );
+  form.addEventListener('submit', (e) => { e.preventDefault(); guardar('justificado'); });
+  mostrarHoja(tituloHoja('Justificar inasistencia'), form);
+  nota.focus();
 }
 
 function suspender(f) {

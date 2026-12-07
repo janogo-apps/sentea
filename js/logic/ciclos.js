@@ -171,28 +171,40 @@ export function reacomodarCiclos(estado) {
 // ---------- Recuperación excepcional (solo ciclos de 4 clases) ----------
 // Agrega una clase extra al final del ciclo. Si el ciclo extendido pisa el siguiente
 // del mismo alumno, ese se corre (misma regla que una suspensión).
-export function otorgarRecuperacion(estado, cicloId, { motivo = '', fecha } = {}) {
+// asistenciaId: la recuperación nace de un justificado (F5) y se quita al cambiar ese estado.
+export function otorgarRecuperacion(estado, cicloId, { motivo = '', fecha, asistenciaId } = {}) {
   const ciclo = estado.ciclos.find((c) => c.id === cicloId);
   if (!ciclo) throw new Error('No se encontró el ciclo.');
   if (ciclo.tipo !== 'ciclo4') throw new Error('La recuperación solo se otorga en ciclos de 4 clases.');
   const f = fecha ?? fechaLocal();
   if (!esFechaValida(f)) throw new Error('La fecha de otorgamiento no es válida.');
   const rec = { fecha: f, motivo: String(motivo ?? '').replace(/\s+/g, ' ').trim() };
+  if (asistenciaId) rec.asistenciaId = asistenciaId;
   const nuevo = { ...ciclo, extras: (ciclo.extras ?? 0) + 1, recuperaciones: [...(ciclo.recuperaciones ?? []), rec] };
   const e = reacomodarCiclos({ ...estado, ciclos: estado.ciclos.map((c) => (c.id === cicloId ? nuevo : c)) });
   return { estado: e, ciclo: e.ciclos.find((c) => c.id === cicloId), recuperacion: rec };
 }
 
-// Deshace la última recuperación, solo si su jueves extra (el último del ciclo) no tiene asistencia.
-export function quitarRecuperacion(estado, cicloId) {
+// Quita una recuperación: la del justificado asistenciaId o, sin él, la última manual.
+// Se rechaza si el jueves extra (el último del ciclo) ya tiene un estado marcado.
+export function quitarRecuperacion(estado, cicloId, { asistenciaId } = {}) {
   const ciclo = estado.ciclos.find((c) => c.id === cicloId);
   if (!ciclo) throw new Error('No se encontró el ciclo.');
   if (!(ciclo.extras > 0)) throw new Error('Este ciclo no tiene recuperaciones.');
+  const recs = ciclo.recuperaciones ?? [];
+  const idx = asistenciaId
+    ? recs.findIndex((r) => r.asistenciaId === asistenciaId)
+    : recs.findLastIndex((r) => !r.asistenciaId);
+  if (idx < 0) {
+    throw new Error(asistenciaId
+      ? 'No se encontró la recuperación de ese justificado.'
+      : 'Las recuperaciones de este ciclo vienen de justificados: se quitan cambiando ese estado en Hoy.');
+  }
   const extra = ultimoJueves(ciclo, suspendidosDe(estado));
   if (estado.asistencias.some((a) => a.alumnoId === ciclo.alumnoId && a.fecha === extra)) {
-    throw new Error(`El jueves extra (${fechaCorta(extra)}) ya tiene asistencia marcada; desmárcala antes de quitar la recuperación.`);
+    throw new Error(`El jueves extra del ciclo (${fechaCorta(extra)}) ya tiene un estado marcado; desmárcalo antes de ${asistenciaId ? 'cambiar la justificación' : 'quitar la recuperación'}.`);
   }
-  const nuevo = { ...ciclo, extras: ciclo.extras - 1, recuperaciones: (ciclo.recuperaciones ?? []).slice(0, -1) };
+  const nuevo = { ...ciclo, extras: ciclo.extras - 1, recuperaciones: recs.filter((_, i) => i !== idx) };
   const e = reacomodarCiclos({ ...estado, ciclos: estado.ciclos.map((c) => (c.id === cicloId ? nuevo : c)) });
   return { estado: e, ciclo: e.ciclos.find((c) => c.id === cicloId) };
 }
