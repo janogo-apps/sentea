@@ -1,12 +1,13 @@
 ---
 proyecto: sentea
 estado: activo
-ultima_actualizacion: "2026-12-07"
+ultima_actualizacion: "2026-12-08"
 repo: janogo-apps/sentea
 proximo_hito: "Feedback de la profesora tras la entrega"
 pendientes:
   - OK del logo por la profesora
   - Feedback de la profesora
+  - En el iPhone (F6), editar un ciclo sin pago y eliminar otro (ver «Primero anula el pago» en uno pagado)
   - v2, mensaje de cobro por WhatsApp
   - v2, notas por alumno
   - v2, lista de espera
@@ -24,3 +25,4 @@ pendientes:
 - 2026-12-07 — Verificaciones de F1–F3 validadas en el iPhone: instalación, offline, alumnos, respaldo exportar/importar, ciclos, suspensión y pagos.
 - 2026-12-07 — F5: confirmación previa de asistencia (sin confirmar, confirmado, no asiste, justificado con nota que otorga una recuperación con cascada), aviso «Pendiente: confirmar» en Hoy y Alumnos, Resumen con los nuevos estados; esquema v2 con migración de datos y respaldos v1; cache sentea-v7.
 - 2026-12-07 — Pruebas F4 y F5 validadas en iPhone. MVP entregado a la profesora (https://janogo-apps.github.io/sentea/)
+- 2026-12-08 — F6: editar ciclos (tipo y jueves de inicio, solo sin pago ni asistencias) y eliminarlos (solo sin pago; borra sus asistencias y recuperaciones), con la cascada sobre los ciclos siguientes; cache sentea-v8.
