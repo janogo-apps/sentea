@@ -34,6 +34,7 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
   - No asiste: la clase se consume igual (las clases no se recuperan).
   - Justificado: nota obligatoria y NO consume la clase. Equivale a otorgar una recuperación (`extras` + 1 en el ciclo, con `{ fecha, motivo: nota, asistenciaId }` en `recuperaciones`), con la cascada sobre el ciclo siguiente. Al pasarlo a otro estado o desmarcarlo se quita esa recuperación; si el jueves extra ya tiene un estado marcado, se rechaza el cambio. Solo en ciclos de 4 clases.
   - No se marca un jueves suspendido ni a un alumno sin ciclo vigente.
+- Número de clase: en Hoy, «Clase X de N» es el número de la clase del jueves mostrado (la lista lleva el título «Clases del jueves DD-mmm»). En el detalle y en la lista de alumnos, «Lleva N de M» son las clases ya consumidas hasta hoy (el jueves de la clase cuenta desde ese día; no cuentan suspendidos ni justificados).
 - Editar y eliminar ciclos:
   - Un ciclo se puede eliminar solo si no tiene pago; si lo tiene, primero se anula el pago. Al eliminarlo se borran sus asistencias y sus recuperaciones.
   - Un ciclo se puede editar (tipo y jueves de inicio) solo si no tiene pago ni asistencias marcadas (confirmado, no_asiste o justificado). En otro caso, la app explica qué falta y ofrece eliminarlo. Al cambiar el tipo, clases y precio se toman de la configuración (prueba = 0). El nuevo inicio debe ser jueves y no solaparse con otro ciclo del alumno.
@@ -52,6 +53,7 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
 - F4: Resumen, clase de prueba y recuperación.
 - F5: confirmación previa, justificado y aviso (esquema v2).
 - F6: editar y eliminar ciclos.
+- F6.1: número de clase y colores de asistencia.
 
 ## Fuera de alcance v1
 - Mensaje de cobro por WhatsApp.

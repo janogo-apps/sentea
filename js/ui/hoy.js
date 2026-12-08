@@ -4,7 +4,7 @@ import * as storage from '../storage.js';
 import { vistaJueves } from '../logic/hoy.js';
 import { suspenderJueves, reactivarJueves } from '../logic/sesiones.js';
 import { marcarAsistencia } from '../logic/asistencia.js';
-import { fechaLocal, sumarDias, fechaLarga, fechaCorta, proximoJueves } from '../logic/fechas.js';
+import { fechaLocal, sumarDias, fechaLarga, fechaCorta, proximoJueves, diaMesCorto } from '../logic/fechas.js';
 import { ultimoJueves, suspendidosDe } from '../logic/ciclos.js';
 import { showTab } from './tabs.js';
 import { chipPago } from './chips.js';
@@ -85,6 +85,8 @@ function render() {
       ));
     }
     if (v.filas.length === 0) nodos.push(h('div', { class: 'empty' }, 'Nadie tiene clase este jueves.'));
+    // El número de clase es el de este jueves (no lo que lleva el alumno): se dice una vez arriba de la lista.
+    if (v.filas.length) nodos.push(h('h2', { class: 'lista-titulo', id: 'hoy-lista-titulo' }, `Clases del jueves ${diaMesCorto(f)}`));
     for (const fila of v.filas) nodos.push(tarjetaAsistencia(fila, f));
     nodos.push(
       h('button', { type: 'button', class: 'btn', onclick: () => abrirReservaPrueba(f, { alTerminar: (fr) => ir(fr === actual ? null : fr) }) }, 'Reservar clase de prueba'),

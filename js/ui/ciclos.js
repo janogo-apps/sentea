@@ -2,12 +2,12 @@
 import { h, toast, mostrarHoja, tituloHoja } from './dom.js';
 import * as storage from '../storage.js';
 import {
-  TIPOS, crearCiclo, ciclosDeAlumno, resumenCiclo, calendarioCiclo, estadoPago, suspendidosDe,
+  TIPOS, crearCiclo, ciclosDeAlumno, resumenCiclo, estadoPago, suspendidosDe,
   ultimoJueves, primerJuevesEfectivo, inicioSugerido, etiquetaClase, otorgarRecuperacion, quitarRecuperacion,
   editarCiclo, eliminarCiclo, puedeEditar, puedeEliminar
 } from '../logic/ciclos.js';
-import { asistenciaDe } from '../logic/asistencia.js';
-import { fechaLocal, fechaCorta, fechaLarga, sumarDias, proximoJueves } from '../logic/fechas.js';
+import { fechaLocal, fechaCorta, fechaLarga, sumarDias, proximoJueves, diaMesCorto } from '../logic/fechas.js';
+import { clasesConsumidas, estadoPorFecha } from '../logic/progreso.js';
 import { formatearMonto } from '../logic/montos.js';
 import { chipPago } from './chips.js';
 import { abrirRegistrarPago, abrirDetallePago } from './pagos.js';
@@ -16,6 +16,14 @@ import { pagoDeCiclo } from '../logic/pagos.js';
 export { chipPago };
 
 const MARCA = { confirmado: '✓', no_asiste: '✗', justificado: 'J' };
+const NOMBRE_ESTADO = { confirmado: 'confirmado', no_asiste: 'no asiste', justificado: 'justificado', sin_confirmar: 'sin confirmar', suspendido: 'suspendido' };
+
+// "Lleva N de M" (ciclo de 4) o el tipo (clase suelta o de prueba).
+function progresoTexto(estado, ciclo, hoy) {
+  if (ciclo.tipo !== 'ciclo4') return etiquetaClase(ciclo);
+  const { consumidas, total } = clasesConsumidas(estado, ciclo.id, hoy);
+  return `Lleva ${consumidas} de ${total}`;
+}
 const precioTexto = (n) => (n === 0 ? 'Gratis' : formatearMonto(n));
 // Rango de un ciclo: "03/12 – 24/12", o una sola fecha si es de una clase.
 export const rango = (a, b) => (a === b ? fechaCorta(a) : `${fechaCorta(a)} – ${fechaCorta(b)}`);
@@ -24,8 +32,8 @@ export const rango = (a, b) => (a === b ? fechaCorta(a) : `${fechaCorta(a)} – 
 export function etiquetaLista(estado, alumnoId, hoy) {
   const r = resumenCiclo(estado, alumnoId, hoy);
   if (!r) return 'Sin ciclo';
-  if (r.tipo === 'proximo') return `Empieza ${fechaCorta(r.inicio)}`;
-  return etiquetaClase(r.ciclo, r.n, r.total);
+  if (r.tipo === 'proximo') return `Empieza ${diaMesCorto(r.inicio)}`;
+  return progresoTexto(estado, r.ciclo, hoy);
 }
 
 // Nodos para el detalle del alumno. volver(): reabre el detalle.
@@ -40,28 +48,13 @@ export function seccionCiclos(alumno, { volver } = {}) {
     const c = r.ciclo;
     const titulo = r.tipo === 'vigente' ? 'Ciclo actual' : 'Próximo ciclo';
     const detalle = r.tipo === 'vigente'
-      ? `${TIPOS[c.tipo].nombre} · ${etiquetaClase(c, r.n, r.total)}`
-      : `${TIPOS[c.tipo].nombre} · empieza el ${fechaCorta(r.inicio)}`;
+      ? (c.tipo === 'ciclo4' ? `${TIPOS[c.tipo].nombre} · ${progresoTexto(estado, c, hoy)}` : `${TIPOS[c.tipo].nombre} · jueves ${diaMesCorto(r.inicio ?? c.fechaInicio)}`)
+      : `${TIPOS[c.tipo].nombre} · Empieza el jueves ${diaMesCorto(r.inicio)}`;
     nodos.push(h('section', { class: 'bloque' },
       h('h3', {}, titulo),
       h('div', { class: 'bloque__fila' }, h('span', {}, detalle), chipPago(estadoPago(c, estado.pagos, hoy, susp))),
       botonPago(estado, c, hoy, susp, volver),
-      h('ul', { class: 'fechas', 'aria-label': 'Jueves del ciclo' },
-        calendarioCiclo(c, susp).map((j) => {
-          const asis = j.suspendida ? null : asistenciaDe(estado, alumno.id, j.fecha);
-          const marca = MARCA[asis?.estado];
-          if (asis?.estado === 'justificado') {
-            return h('li', {}, h('button', {
-              type: 'button', class: 'fecha fecha--boton' + (j.fecha === hoy ? ' fecha--hoy' : ''),
-              'aria-label': `${fechaCorta(j.fecha)}, justificado. Ver nota`,
-              onclick: () => toast(`Justificado el ${fechaCorta(j.fecha)}: ${asis.nota}`, 6000)
-            }, fechaCorta(j.fecha), h('span', { class: 'fecha__marca' }, ' J')));
-          }
-          return h('li', { class: 'fecha' + (j.suspendida ? ' fecha--suspendida' : '') + (j.fecha === hoy ? ' fecha--hoy' : '') },
-            j.suspendida ? h('s', { 'aria-label': `${fechaCorta(j.fecha)} suspendido` }, fechaCorta(j.fecha)) : fechaCorta(j.fecha),
-            marca ? h('span', { class: 'fecha__marca' }, ' ' + marca) : null);
-        })
-      ),
+      chipsFechas(estado, c, hoy),
       c.tipo === 'ciclo4' ? bloqueRecuperacion(c, alumno, volver) : null,
       accionesCiclo(c, alumno, volver)
     ));
@@ -81,6 +74,33 @@ export function seccionCiclos(alumno, { volver } = {}) {
     ));
   }
   return nodos;
+}
+
+// Chips de los jueves del ciclo, con el color y la marca de su estado, y una leyenda.
+function chipsFechas(estado, ciclo, hoy) {
+  const fechas = estadoPorFecha(estado, ciclo.id);
+  const presentes = new Set(fechas.map((j) => j.estado));
+  const chips = fechas.map((j) => {
+    const clase = `fecha fecha--${j.estado}` + (j.fecha === hoy ? ' fecha--hoy' : '');
+    const etiqueta = `${fechaCorta(j.fecha)}, ${NOMBRE_ESTADO[j.estado]}`;
+    const marca = MARCA[j.estado] ? h('span', { class: 'fecha__marca', 'aria-hidden': 'true' }, ' ' + MARCA[j.estado]) : null;
+    if (j.estado === 'justificado') {
+      return h('li', {}, h('button', {
+        type: 'button', class: clase + ' fecha--boton', 'data-estado': j.estado, 'aria-label': `${etiqueta}. Ver nota`,
+        onclick: () => toast(`Justificado el ${fechaCorta(j.fecha)}: ${j.nota}`, 6000)
+      }, fechaCorta(j.fecha), marca));
+    }
+    return h('li', { class: clase, 'data-estado': j.estado, 'aria-label': etiqueta },
+      j.estado === 'suspendido' ? h('s', {}, fechaCorta(j.fecha)) : fechaCorta(j.fecha), marca);
+  });
+  const leyenda = [
+    ['confirmado', '✓ confirmado'], ['no_asiste', '✗ no asiste'], ['justificado', 'J justificado (toca para ver la nota)'],
+    ['suspendido', 'tachado: suspendido']
+  ].filter(([e]) => presentes.has(e)).map(([e, t]) => h('span', { class: `leyenda__item leyenda__item--${e}` }, t));
+  return [
+    h('ul', { class: 'fechas', 'aria-label': 'Jueves del ciclo' }, chips),
+    leyenda.length ? h('p', { class: 'leyenda' }, leyenda) : null
+  ];
 }
 
 // ---------- Editar y eliminar ciclo ----------

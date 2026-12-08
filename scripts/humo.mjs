@@ -134,6 +134,7 @@ const PASOS_1 = async () => {
   $('[data-tab="hoy"]').click();
   ver($('#hoy .asistencia') && $('#hoy .alerta'), 'Hoy: filas de asistencia y alertas');
   ver(/\d+ confirmados? · \d+ no asisten? · \d+ sin confirmar/.test($('#hoy-conteo').textContent), 'Hoy: encabezado con confirmados, no asisten y sin confirmar');
+  ver(/^Clases del jueves \d\d-[a-z]{3}$/.test($('#hoy-lista-titulo')?.textContent), 'Hoy: «Clases del jueves DD-mmm» sobre las filas');
   // Justificado: la nota es obligatoria, alarga el ciclo y se puede quitar.
   const tarjetaDe = (n) => [...document.querySelectorAll('#hoy .asistencia')].find((t) => t.innerText.startsWith(n));
   const etiquetaDaniela = tarjetaDe('Daniela').querySelector('.etiqueta').textContent;
@@ -157,15 +158,29 @@ const PASOS_1 = async () => {
   ver(hoja.open && $('#hoja h2').textContent === 'Reservar clase de prueba', 'Hoy: hoja de reserva de prueba');
   hoja.close();
   // Alumnos: detalle, nuevo ciclo, recuperación
+  const abrirAlumno = (n) => [...document.querySelectorAll('#lista-alumnos .tarjeta')].find((t) => t.innerText.startsWith(n)).click();
   $('[data-tab="alumnos"]').click();
   [...document.querySelectorAll('#lista-alumnos .tarjeta')].find((t) => t.innerText.startsWith('Martín')).click();
   ver(hoja.open && $('#hoja .bloque'), 'Alumnos: detalle con ciclo');
-  ver(/Clase \d de 5/.test(hoja.innerText) && /Recuperación otorgada/.test(hoja.innerText), 'Alumnos: recuperación visible (clase X de 5)');
+  ver(/Lleva \d de 5/.test(hoja.innerText) && /Recuperación otorgada/.test(hoja.innerText), 'Alumnos: recuperación visible (lleva N de 5)');
+  // Chips de colores (F6.1): Martín tiene confirmado y no asiste; cada chip lleva color, marca y leyenda.
+  const chip = (estado) => hoja.querySelector(`.fecha[data-estado="${estado}"]`);
+  const fondo = (el) => el && getComputedStyle(el).backgroundColor;
+  ver(chip('confirmado') && chip('no_asiste') && chip('sin_confirmar') && chip('suspendido'), 'Chips: confirmado, no asiste, sin confirmar y suspendido');
+  ver(new Set([fondo(chip('confirmado')), fondo(chip('no_asiste')), fondo(chip('sin_confirmar'))]).size === 3, 'Chips: cada estado tiene su color');
+  ver(/✓/.test(chip('confirmado').textContent) && /✗/.test(chip('no_asiste').textContent) && getComputedStyle(chip('suspendido').querySelector('s')).textDecorationLine.includes('line-through'), 'Chips: ✓, ✗ y tachado (no solo color)');
+  ver(/✓ confirmado/.test($('#hoja .leyenda')?.textContent) && /✗ no asiste/.test($('#hoja .leyenda').textContent), 'Chips: leyenda bajo las fechas');
+  hoja.close();
+  abrirAlumno('Ignacio');
+  chip('justificado')?.click();
+  ver(chip('justificado')?.tagName === 'BUTTON' && /J/.test(chip('justificado').textContent) && /Justificado el \d\d\/\d\d: Control médico/.test($('#toast').textContent), 'Chips: justificado (J, ámbar) muestra la nota al tocarlo');
+  ver(fondo(chip('justificado')) !== fondo(hoja.querySelector('.fecha[data-estado="sin_confirmar"]')), 'Chips: el justificado tiene color propio');
+  hoja.close();
+  abrirAlumno('Martín');
   boton('Nuevo ciclo', hoja).click();
   ver($('#hoja #f-inicio'), 'Alumnos: hoja Nuevo ciclo');
   hoja.close();
   // Editar y eliminar ciclos (F6).
-  const abrirAlumno = (n) => [...document.querySelectorAll('#lista-alumnos .tarjeta')].find((t) => t.innerText.startsWith(n)).click();
   abrirAlumno('Martín');
   boton('Editar ciclo', hoja).click();
   ver(/No se puede editar/.test($('#hoja h2').textContent) && /Primero anula el pago/.test(hoja.innerText) && boton('Ver pago', hoja), 'Editar ciclo pagado: explica el motivo y ofrece ver el pago');

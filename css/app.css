@@ -541,3 +541,15 @@ textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; bord
 .btn-chico--peligro { border-color: #9C3A26; color: #9C3A26; }
 .historial__item { flex-wrap: wrap; }
 .historial__item .ciclo__acciones { width: 100%; }
+
+/* ---------- F6.1: título de la lista de Hoy y colores de los jueves del ciclo ---------- */
+.lista-titulo { margin: 4px 0 0; font-family: var(--font-body); font-size: 14px; font-weight: 600; color: var(--texto-suave); }
+.fecha--confirmado { background: #DDEFE3; border-color: #B9DCC5; color: #1F5A3A; }
+.fecha--no_asiste { background: #F8E3DD; border-color: #EBC3B8; color: #9C3A26; }
+.fecha--justificado { background: #FBEFD5; border-color: #E8D4A6; color: #8A5A00; }
+.fecha--confirmado .fecha__marca, .fecha--no_asiste .fecha__marca, .fecha--justificado .fecha__marca { color: inherit; font-weight: 700; }
+.fecha--suspendido { color: var(--texto-suave); background: transparent; border-style: dashed; }
+.leyenda { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--texto-suave); }
+.leyenda__item--confirmado { color: #1F5A3A; }
+.leyenda__item--no_asiste { color: #9C3A26; }
+.leyenda__item--justificado { color: #8A5A00; }

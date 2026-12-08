@@ -1,5 +1,5 @@
 // Subir CACHE_VERSION cada vez que cambie un archivo del shell.
-const CACHE_VERSION = 'sentea-v8';
+const CACHE_VERSION = 'sentea-v9';
 const SHELL = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const SHELL = [
   './js/logic/reservas.js',
   './js/logic/resumen.js',
   './js/logic/avisos.js',
+  './js/logic/progreso.js',
   './js/ui/dom.js',
   './js/ui/tabs.js',
   './js/ui/alumnos.js',
