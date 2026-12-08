@@ -553,3 +553,9 @@ textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; bord
 .leyenda__item--confirmado { color: #1F5A3A; }
 .leyenda__item--no_asiste { color: #9C3A26; }
 .leyenda__item--justificado { color: #8A5A00; }
+
+/* ---------- F6.3: chips tocables y nota en la hoja de marcar ---------- */
+button.fecha { display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; cursor: pointer; }
+button.fecha:focus-visible { outline: 2px solid var(--bosque); outline-offset: 2px; }
+.nota-justificado { margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: #FBEFD5; color: #8A5A00; font-size: 14px; }
+.btn:disabled { opacity: .45; }

@@ -5,12 +5,12 @@ import { vistaJueves } from '../logic/hoy.js';
 import { suspenderJueves, reactivarJueves } from '../logic/sesiones.js';
 import { marcarAsistencia } from '../logic/asistencia.js';
 import { fechaLocal, sumarDias, fechaLarga, fechaCorta, proximoJueves, diaMesCorto } from '../logic/fechas.js';
-import { ultimoJueves, suspendidosDe } from '../logic/ciclos.js';
 import { showTab } from './tabs.js';
 import { chipPago } from './chips.js';
 import { abrirRegistrarPago } from './pagos.js';
 import { abrirReservaPrueba } from './reservas.js';
 import { abrirDetalle } from './alumnos.js';
+import { abrirJustificar } from './asistencia.js';
 
 let fecha = null; // jueves mostrado; null = el de esta semana
 const OPCIONES = [['confirmado', 'Confirmado'], ['no_asiste', 'No asiste'], ['justificado', 'Justificado']];
@@ -109,7 +109,7 @@ function tarjetaAsistencia(fila, f) {
         const on = fila.asistencia === valor;
         return h('button', {
           type: 'button', class: 'opcion-asistencia', 'aria-pressed': String(on),
-          onclick: () => (valor === 'justificado' ? abrirJustificar(fila, f) : marcar(fila.alumno.id, f, on ? null : valor))
+          onclick: () => (valor === 'justificado' ? abrirJustificar(fila.alumno, f) : marcar(fila.alumno.id, f, on ? null : valor))
         }, texto);
       })
     )
@@ -122,42 +122,6 @@ function marcar(alumnoId, f, valor) {
   } catch (err) {
     toast(err.message, 6000);
   }
-}
-
-// Hoja "Justificar": nota obligatoria. Si ya estaba justificado, permite cambiar la nota o quitarlo.
-function abrirJustificar(fila, f) {
-  const ya = fila.asistencia === 'justificado';
-  const nota = h('textarea', { id: 'f-nota', rows: '3', maxlength: '200', autocapitalize: 'sentences', 'aria-describedby': 'f-nota-error' });
-  nota.value = ya ? fila.nota : '';
-  const error = h('p', { class: 'campo__error', id: 'f-nota-error', role: 'alert' });
-  const guardar = (valor) => {
-    try {
-      storage.actualizar((e) => marcarAsistencia(e, { alumnoId: fila.alumno.id, fecha: f, estado: valor, nota: nota.value }));
-    } catch (err) {
-      error.textContent = err.message;
-      if (valor) nota.focus();
-      return;
-    }
-    cerrarHoja();
-    if (valor && !ya) {
-      const est = storage.obtener();
-      const ciclo = est.ciclos.find((c) => c.id === fila.ciclo.id);
-      toast(`Justificado. El ciclo de ${fila.alumno.nombre} ahora termina el ${fechaCorta(ultimoJueves(ciclo, suspendidosDe(est)))}.`, 5000);
-    } else toast(valor ? 'Nota actualizada.' : 'Justificación quitada: el ciclo vuelve a su largo anterior.', 4000);
-  };
-  const form = h('form', { novalidate: true },
-    h('p', {}, `${fila.alumno.nombre} no asiste el ${fechaLarga(f).toLowerCase()} con justificación: esta clase no se consume y su ciclo suma una clase al final.`),
-    h('div', { class: 'campo' }, h('label', { for: 'f-nota' }, 'Nota (obligatoria)'), nota),
-    error,
-    h('div', { class: 'acciones' },
-      h('button', { type: 'button', class: 'btn', onclick: cerrarHoja }, 'Cancelar'),
-      h('button', { type: 'submit', class: 'btn btn--primario' }, ya ? 'Guardar nota' : 'Justificar')
-    ),
-    ya ? h('button', { type: 'button', class: 'btn btn--peligro', onclick: () => guardar(null) }, 'Quitar justificación') : null
-  );
-  form.addEventListener('submit', (e) => { e.preventDefault(); guardar('justificado'); });
-  mostrarHoja(tituloHoja('Justificar inasistencia'), form);
-  nota.focus();
 }
 
 function suspender(f) {

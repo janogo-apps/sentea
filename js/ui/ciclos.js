@@ -12,6 +12,7 @@ import { formatearMonto } from '../logic/montos.js';
 import { chipPago } from './chips.js';
 import { abrirRegistrarPago, abrirDetallePago } from './pagos.js';
 import { pagoDeCiclo } from '../logic/pagos.js';
+import { abrirMarcar } from './asistencia.js';
 
 export { chipPago };
 
@@ -55,7 +56,7 @@ export function seccionCiclos(alumno, { volver } = {}) {
       h('h3', {}, titulo),
       h('div', { class: 'bloque__fila' }, h('span', {}, detalle), chipPago(estadoPago(c, estado.pagos, hoy, susp))),
       botonPago(estado, c, hoy, susp, volver),
-      chipsFechas(estado, c, hoy),
+      chipsFechas(estado, c, hoy, alumno, volver),
       c.tipo === 'ciclo4' ? bloqueRecuperacion(c, alumno, volver) : null,
       accionesCiclo(c, alumno, volver)
     ));
@@ -78,29 +79,30 @@ export function seccionCiclos(alumno, { volver } = {}) {
 }
 
 // Chips de los jueves del ciclo, con el color y la marca de su estado, y una leyenda.
-function chipsFechas(estado, ciclo, hoy) {
+// Cada jueves no suspendido es un botón que abre la hoja para marcar su asistencia.
+function chipsFechas(estado, ciclo, hoy, alumno, volver) {
   const fechas = estadoPorFecha(estado, ciclo.id);
   const presentes = new Set(fechas.map((j) => j.estado));
   const chips = fechas.map((j) => {
     const clase = `fecha fecha--${j.estado}` + (j.fecha === hoy ? ' fecha--hoy' : '');
     const etiqueta = `${fechaCorta(j.fecha)}, ${NOMBRE_ESTADO[j.estado]}`;
     const marca = MARCA[j.estado] ? h('span', { class: 'fecha__marca', 'aria-hidden': 'true' }, ' ' + MARCA[j.estado]) : null;
-    if (j.estado === 'justificado') {
-      return h('li', {}, h('button', {
-        type: 'button', class: clase + ' fecha--boton', 'data-estado': j.estado, 'aria-label': `${etiqueta}. Ver nota`,
-        onclick: () => toast(`Justificado el ${fechaCorta(j.fecha)}: ${j.nota}`, 6000)
-      }, fechaCorta(j.fecha), marca));
+    if (j.estado === 'suspendido') {
+      return h('li', { class: clase, 'data-estado': j.estado, 'aria-label': etiqueta }, h('s', {}, fechaCorta(j.fecha)));
     }
-    return h('li', { class: clase, 'data-estado': j.estado, 'aria-label': etiqueta },
-      j.estado === 'suspendido' ? h('s', {}, fechaCorta(j.fecha)) : fechaCorta(j.fecha), marca);
+    return h('li', {}, h('button', {
+      type: 'button', class: clase + ' fecha--boton', 'data-estado': j.estado, 'data-fecha': j.fecha,
+      'aria-label': `${etiqueta}. Marcar asistencia`,
+      onclick: () => abrirMarcar(alumno, j.fecha, { volver })
+    }, fechaCorta(j.fecha), marca));
   });
   const leyenda = [
-    ['confirmado', '✓ confirmado'], ['no_asiste', '✗ no asiste'], ['justificado', 'J justificado (toca para ver la nota)'],
+    ['confirmado', '✓ confirmado'], ['no_asiste', '✗ no asiste'], ['justificado', 'J justificado'],
     ['suspendido', 'tachado: suspendido']
   ].filter(([e]) => presentes.has(e)).map(([e, t]) => h('span', { class: `leyenda__item leyenda__item--${e}` }, t));
   return [
     h('ul', { class: 'fechas', 'aria-label': 'Jueves del ciclo' }, chips),
-    leyenda.length ? h('p', { class: 'leyenda' }, leyenda) : null
+    h('p', { class: 'leyenda' }, leyenda, h('span', { class: 'leyenda__item' }, 'Toca una fecha para marcar la asistencia.'))
   ];
 }
 

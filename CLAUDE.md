@@ -34,6 +34,7 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
   - No asiste: la clase se consume igual (las clases no se recuperan).
   - Justificado: nota obligatoria y NO consume la clase. Equivale a otorgar una recuperación (`extras` + 1 en el ciclo, con `{ fecha, motivo: nota, asistenciaId }` en `recuperaciones`), con la cascada sobre el ciclo siguiente. Al pasarlo a otro estado o desmarcarlo se quita esa recuperación; si el jueves extra ya tiene un estado marcado, se rechaza el cambio. Solo en ciclos de 4 clases.
   - No se marca un jueves suspendido ni a un alumno sin ciclo vigente.
+  - Se marca desde Hoy o desde la ficha del alumno: tocar un jueves del ciclo (no suspendido) abre una hoja con Confirmado, No asiste, Justificado (pide la nota) y Quitar marca. Ambas usan `marcarAsistencia` y la misma hoja de justificado (`js/ui/asistencia.js`).
 - Número de clase: en Hoy, «Clase X de N» es el número de la clase del jueves mostrado (la lista lleva el título «Clases del jueves DD-mmm»). En el detalle y en la lista de alumnos, «Lleva N de M» son las clases ya consumidas: los jueves del ciclo ya pasados, y el de hoy solo desde la hora de la clase (`config.horaClase`, por defecto "19:00"; no se escribe fija en la lógica). No cuentan suspendidos ni justificados. Es lo único que mira la hora: el resto de la lógica trabaja con fechas. La interfaz lo recalcula al abrir la app o al volver a ella (visibilitychange), sin temporizadores.
 - Editar y eliminar ciclos:
   - Un ciclo se puede eliminar solo si no tiene pago; si lo tiene, primero se anula el pago. Al eliminarlo se borran sus asistencias y sus recuperaciones.
@@ -54,6 +55,8 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
 - F5: confirmación previa, justificado y aviso (esquema v2).
 - F6: editar y eliminar ciclos.
 - F6.1: número de clase y colores de asistencia.
+- F6.2: clase consumida desde la hora de la clase.
+- F6.3: marcar asistencia desde la ficha.
 
 ## Fuera de alcance v1
 - Mensaje de cobro por WhatsApp.
