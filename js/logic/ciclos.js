@@ -208,3 +208,91 @@ export function quitarRecuperacion(estado, cicloId, { asistenciaId } = {}) {
   const e = reacomodarCiclos({ ...estado, ciclos: estado.ciclos.map((c) => (c.id === cicloId ? nuevo : c)) });
   return { estado: e, ciclo: e.ciclos.find((c) => c.id === cicloId) };
 }
+
+// ---------- Editar y eliminar ciclos (F6) ----------
+// Eliminar: solo sin pago. Editar (tipo y jueves de inicio): solo sin pago ni asistencias.
+// Los ciclos siguientes del alumno se recalculan con la misma cascada (reacomodarCiclos).
+const tienePago = (estado, cicloId) => estado.pagos.some((p) => p.cicloId === cicloId);
+const asistenciasDeCiclo = (estado, cicloId) => estado.asistencias.filter((a) => a.cicloId === cicloId);
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+function cicloPorId(estado, cicloId) {
+  const ciclo = estado.ciclos.find((c) => c.id === cicloId);
+  if (!ciclo) throw new Error('No se encontró el ciclo.');
+  return ciclo;
+}
+
+// { ok, motivo, asistencias, recuperaciones }: lo que se borraría al eliminarlo.
+export function puedeEliminar(estado, cicloId) {
+  const ciclo = cicloPorId(estado, cicloId);
+  const asistencias = asistenciasDeCiclo(estado, cicloId).length;
+  const recuperaciones = (ciclo.recuperaciones ?? []).length;
+  if (tienePago(estado, cicloId)) return { ok: false, motivo: 'Primero anula el pago.', asistencias, recuperaciones };
+  return { ok: true, motivo: null, asistencias, recuperaciones };
+}
+
+export function puedeEditar(estado, cicloId) {
+  cicloPorId(estado, cicloId);
+  if (tienePago(estado, cicloId)) return { ok: false, motivo: 'Primero anula el pago.' };
+  const n = asistenciasDeCiclo(estado, cicloId).length;
+  if (n) {
+    return { ok: false, motivo: `Tiene ${plural(n, 'asistencia marcada', 'asistencias marcadas')}: desmárcalas en Hoy o elimina el ciclo.` };
+  }
+  return { ok: true, motivo: null };
+}
+
+// Tras la cascada, ninguna asistencia del alumno puede quedar fuera de todo ciclo.
+function sinAsistenciasHuerfanas(e, alumnoId) {
+  const fuera = e.asistencias.filter((a) => a.alumnoId === alumnoId && !cicloVigente(e, alumnoId, a.fecha));
+  if (fuera.length) {
+    throw new Error(`Con este cambio, el ciclo siguiente se corre y ${fuera.length === 1 ? 'una asistencia quedaría' : `${fuera.length} asistencias quedarían`} fuera de ciclo (${fuera.map((a) => fechaCorta(a.fecha)).join(', ')}). Desmárcalas antes.`);
+  }
+  return e;
+}
+
+export function eliminarCiclo(estado, cicloId) {
+  const ciclo = cicloPorId(estado, cicloId);
+  const p = puedeEliminar(estado, cicloId);
+  if (!p.ok) throw new Error(p.motivo);
+  const e = reacomodarCiclos({
+    ...estado,
+    ciclos: estado.ciclos.filter((c) => c.id !== cicloId),
+    asistencias: estado.asistencias.filter((a) => a.cicloId !== cicloId)
+  });
+  sinAsistenciasHuerfanas(e, ciclo.alumnoId);
+  return { estado: e, ciclo, asistenciasBorradas: p.asistencias, recuperacionesBorradas: p.recuperaciones };
+}
+
+export function editarCiclo(estado, cicloId, { tipo, fechaInicio }) {
+  const ciclo = cicloPorId(estado, cicloId);
+  const p = puedeEditar(estado, cicloId);
+  if (!p.ok) throw new Error(p.motivo);
+  const def = TIPOS[tipo];
+  if (!def) throw new Error('Tipo de ciclo desconocido.');
+  if (!esJueves(fechaInicio)) throw new Error('La fecha de inicio debe ser un jueves.');
+  const cambiaTipo = tipo !== ciclo.tipo;
+  if (cambiaTipo && tipo !== 'ciclo4' && ciclo.extras > 0) {
+    throw new Error('Tiene recuperaciones otorgadas: quítalas antes de cambiarlo a una sola clase.');
+  }
+  const nuevo = {
+    ...ciclo,
+    tipo,
+    fechaInicio,
+    // Si el jueves no cambia, se conserva el inicio pedido (por si estaba corrido por la cascada).
+    inicioSolicitado: fechaInicio === ciclo.fechaInicio ? ciclo.inicioSolicitado ?? fechaInicio : fechaInicio,
+    clasesTotales: def.clases,
+    precio: cambiaTipo ? estado.config[def.precio] : ciclo.precio
+  };
+  const susp = suspendidosDe(estado);
+  const fin = ultimoJueves(nuevo, susp);
+  for (const otro of ciclosDeAlumno(estado, ciclo.alumnoId)) {
+    if (otro.id === cicloId) continue;
+    const otroFin = ultimoJueves(otro, susp);
+    if (nuevo.fechaInicio <= otroFin && otro.fechaInicio <= fin) {
+      throw new Error(`Se solapa con otro ciclo de este alumno (${fechaCorta(otro.fechaInicio)} al ${fechaCorta(otroFin)}).`);
+    }
+  }
+  const e = sinAsistenciasHuerfanas(
+    reacomodarCiclos({ ...estado, ciclos: estado.ciclos.map((c) => (c.id === cicloId ? nuevo : c)) }), ciclo.alumnoId);
+  return { estado: e, ciclo: e.ciclos.find((c) => c.id === cicloId) };
+}

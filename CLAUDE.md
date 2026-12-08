@@ -34,6 +34,10 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
   - No asiste: la clase se consume igual (las clases no se recuperan).
   - Justificado: nota obligatoria y NO consume la clase. Equivale a otorgar una recuperación (`extras` + 1 en el ciclo, con `{ fecha, motivo: nota, asistenciaId }` en `recuperaciones`), con la cascada sobre el ciclo siguiente. Al pasarlo a otro estado o desmarcarlo se quita esa recuperación; si el jueves extra ya tiene un estado marcado, se rechaza el cambio. Solo en ciclos de 4 clases.
   - No se marca un jueves suspendido ni a un alumno sin ciclo vigente.
+- Editar y eliminar ciclos:
+  - Un ciclo se puede eliminar solo si no tiene pago; si lo tiene, primero se anula el pago. Al eliminarlo se borran sus asistencias y sus recuperaciones.
+  - Un ciclo se puede editar (tipo y jueves de inicio) solo si no tiene pago ni asistencias marcadas (confirmado, no_asiste o justificado). En otro caso, la app explica qué falta y ofrece eliminarlo. Al cambiar el tipo, clases y precio se toman de la configuración (prueba = 0). El nuevo inicio debe ser jueves y no solaparse con otro ciclo del alumno.
+  - Los ciclos siguientes del mismo alumno se recalculan con la misma cascada (vuelven a su inicio pedido si ya no se pisan). Se rechaza el cambio si dejaría asistencias fuera de ciclo.
 - Recuperación excepcional manual: contador `extras` por ciclo, con fecha de otorgamiento y motivo opcional (solo ciclos de 4 clases).
 - Sin notificaciones del sistema: el aviso es solo dentro de la app (banner «Pendiente: confirmar N alumnos para el jueves DD-mmm» en Hoy y Alumnos, desde el lunes de la semana de la próxima clase; va antes del aviso de respaldo).
 - Un jueves suspendido no cuenta para nadie y corre los ciclos una semana. Si ya tenía asistencia marcada, se pide confirmación y se borra esa asistencia.
@@ -47,6 +51,7 @@ PWA para que una profesora de yoga controle asistencia, pagos y agenda desde su 
 - F3: Pagos.
 - F4: Resumen, clase de prueba y recuperación.
 - F5: confirmación previa, justificado y aviso (esquema v2).
+- F6: editar y eliminar ciclos.
 
 ## Fuera de alcance v1
 - Mensaje de cobro por WhatsApp.

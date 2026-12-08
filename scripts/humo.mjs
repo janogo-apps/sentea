@@ -164,6 +164,23 @@ const PASOS_1 = async () => {
   boton('Nuevo ciclo', hoja).click();
   ver($('#hoja #f-inicio'), 'Alumnos: hoja Nuevo ciclo');
   hoja.close();
+  // Editar y eliminar ciclos (F6).
+  const abrirAlumno = (n) => [...document.querySelectorAll('#lista-alumnos .tarjeta')].find((t) => t.innerText.startsWith(n)).click();
+  abrirAlumno('Martín');
+  boton('Editar ciclo', hoja).click();
+  ver(/No se puede editar/.test($('#hoja h2').textContent) && /Primero anula el pago/.test(hoja.innerText) && boton('Ver pago', hoja), 'Editar ciclo pagado: explica el motivo y ofrece ver el pago');
+  hoja.close();
+  abrirAlumno('Valentina');
+  boton('Editar ciclo', hoja).click();
+  ver(/^Editar ciclo/.test($('#hoja h2').textContent) && $('#hoja input[value="prueba"]').checked, 'Editar ciclo: hoja precargada');
+  $('#hoja input[value="suelta"]').checked = true;
+  $('#hoja form').requestSubmit();
+  ver(/Clase suelta/.test(hoja.innerText) && boton('Registrar pago', hoja), 'Editar ciclo: prueba → suelta (ahora pide pago)');
+  boton('Eliminar ciclo', hoja).click();
+  ver(/¿Eliminar este ciclo\?/.test($('#hoja h2').textContent), 'Eliminar ciclo: pide confirmación');
+  boton('Eliminar', hoja).click();
+  ver(/Sin ciclo activo/.test(hoja.innerText) && !boton('Eliminar ciclo', hoja), 'Eliminar ciclo: el alumno queda sin ciclo');
+  hoja.close();
   // Pagos
   $('[data-tab="pagos"]').click();
   const deuda = $('#pagos .grupo--vencido .tarjeta') ?? $('#pagos .grupo .tarjeta');

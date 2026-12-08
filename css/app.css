@@ -535,3 +535,9 @@ div.tarjeta { cursor: default; }
 .fecha--boton { min-height: var(--tap); min-width: var(--tap); color: inherit; font: inherit; font-size: 13px; }
 textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; resize: vertical; }
 .campo textarea:focus { outline: 2px solid var(--bosque); outline-offset: 0; border-color: var(--bosque); }
+
+/* ---------- F6: editar y eliminar ciclo ---------- */
+.ciclo__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-chico--peligro { border-color: #9C3A26; color: #9C3A26; }
+.historial__item { flex-wrap: wrap; }
+.historial__item .ciclo__acciones { width: 100%; }

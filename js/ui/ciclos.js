@@ -3,7 +3,8 @@ import { h, toast, mostrarHoja, tituloHoja } from './dom.js';
 import * as storage from '../storage.js';
 import {
   TIPOS, crearCiclo, ciclosDeAlumno, resumenCiclo, calendarioCiclo, estadoPago, suspendidosDe,
-  ultimoJueves, primerJuevesEfectivo, inicioSugerido, etiquetaClase, otorgarRecuperacion, quitarRecuperacion
+  ultimoJueves, primerJuevesEfectivo, inicioSugerido, etiquetaClase, otorgarRecuperacion, quitarRecuperacion,
+  editarCiclo, eliminarCiclo, puedeEditar, puedeEliminar
 } from '../logic/ciclos.js';
 import { asistenciaDe } from '../logic/asistencia.js';
 import { fechaLocal, fechaCorta, fechaLarga, sumarDias, proximoJueves } from '../logic/fechas.js';
@@ -61,7 +62,8 @@ export function seccionCiclos(alumno, { volver } = {}) {
             marca ? h('span', { class: 'fecha__marca' }, ' ' + marca) : null);
         })
       ),
-      c.tipo === 'ciclo4' ? bloqueRecuperacion(c, alumno, volver) : null
+      c.tipo === 'ciclo4' ? bloqueRecuperacion(c, alumno, volver) : null,
+      accionesCiclo(c, alumno, volver)
     ));
   } else {
     nodos.push(h('section', { class: 'bloque' }, h('h3', {}, 'Ciclo actual'), h('p', { class: 'nota' }, 'Sin ciclo activo.')));
@@ -71,13 +73,76 @@ export function seccionCiclos(alumno, { volver } = {}) {
   if (otros.length) {
     nodos.push(h('section', { class: 'bloque' },
       h('h3', {}, 'Otros ciclos'),
-      h('ul', { class: 'historial' }, otros.map((c) => h('li', {},
+      h('ul', { class: 'historial' }, otros.map((c) => h('li', { class: 'historial__item' },
         h('span', {}, `${TIPOS[c.tipo].nombre} · ${rango(primerJuevesEfectivo(c, susp), ultimoJueves(c, susp))}`),
-        h('span', { class: 'historial__acciones' }, chipPago(estadoPago(c, estado.pagos, hoy, susp)), botonPago(estado, c, hoy, susp, volver, true))
+        h('span', { class: 'historial__acciones' }, chipPago(estadoPago(c, estado.pagos, hoy, susp)), botonPago(estado, c, hoy, susp, volver, true)),
+        accionesCiclo(c, alumno, volver)
       )))
     ));
   }
   return nodos;
+}
+
+// ---------- Editar y eliminar ciclo ----------
+function accionesCiclo(ciclo, alumno, volver) {
+  return h('div', { class: 'ciclo__acciones' },
+    h('button', { type: 'button', class: 'btn-chico', onclick: () => intentarEditar(ciclo, alumno, volver) }, 'Editar ciclo'),
+    h('button', { type: 'button', class: 'btn-chico btn-chico--peligro', onclick: () => confirmarEliminar(ciclo, alumno, volver) }, 'Eliminar ciclo'));
+}
+
+// Hoja que explica por qué no se puede y ofrece el camino (ver pago para anularlo, o eliminar).
+function noSePuede(titulo, motivo, ciclo, alumno, volver, { ofrecerEliminar }) {
+  const estado = storage.obtener();
+  const pago = pagoDeCiclo(estado, ciclo.id);
+  mostrarHoja(
+    tituloHoja(titulo),
+    h('p', {}, motivo),
+    h('div', { class: 'acciones acciones--columna' },
+      pago ? h('button', { type: 'button', class: 'btn btn--primario', onclick: () => abrirDetallePago(pago.id, { volver }) }, 'Ver pago') : null,
+      ofrecerEliminar && !pago ? h('button', { type: 'button', class: 'btn btn--peligro', onclick: () => confirmarEliminar(ciclo, alumno, volver) }, 'Eliminar ciclo') : null,
+      h('button', { type: 'button', class: 'btn', onclick: volver }, 'Volver')
+    )
+  );
+}
+
+function intentarEditar(ciclo, alumno, volver) {
+  const p = puedeEditar(storage.obtener(), ciclo.id);
+  if (!p.ok) return noSePuede('No se puede editar este ciclo', p.motivo, ciclo, alumno, volver, { ofrecerEliminar: true });
+  abrirNuevoCiclo(alumno, volver, ciclo);
+}
+
+function confirmarEliminar(ciclo, alumno, volver) {
+  const estado = storage.obtener();
+  const p = puedeEliminar(estado, ciclo.id);
+  if (!p.ok) return noSePuede('No se puede eliminar este ciclo', p.motivo, ciclo, alumno, volver, { ofrecerEliminar: false });
+  const susp = suspendidosDe(estado);
+  const borra = [
+    p.asistencias ? `${p.asistencias} ${p.asistencias === 1 ? 'asistencia marcada' : 'asistencias marcadas'}` : null,
+    p.recuperaciones ? `${p.recuperaciones} ${p.recuperaciones === 1 ? 'recuperación' : 'recuperaciones'}` : null
+  ].filter(Boolean);
+  const error = h('p', { class: 'campo__error', role: 'alert' });
+  mostrarHoja(
+    tituloHoja('¿Eliminar este ciclo?'),
+    h('p', {}, `${TIPOS[ciclo.tipo].nombre} de ${alumno.nombre} · ${rango(primerJuevesEfectivo(ciclo, susp), ultimoJueves(ciclo, susp))}.`),
+    h('p', {}, borra.length ? `También se borran: ${borra.join(' y ')}.` : 'No tiene asistencias ni recuperaciones.'),
+    h('p', { class: 'nota' }, 'Si tiene un ciclo siguiente que se había corrido, vuelve a su fecha pedida. No se puede deshacer.'),
+    error,
+    h('div', { class: 'acciones' },
+      h('button', { type: 'button', class: 'btn', onclick: volver }, 'Cancelar'),
+      h('button', {
+        type: 'button', class: 'btn btn--peligro btn--primario', onclick: () => {
+          try {
+            storage.actualizar((e) => eliminarCiclo(e, ciclo.id));
+          } catch (err) {
+            error.textContent = err.message;
+            return;
+          }
+          toast('Ciclo eliminado.');
+          volver?.();
+        }
+      }, 'Eliminar')
+    )
+  );
 }
 
 // Recuperaciones del ciclo (solo ciclo de 4 clases): lista y botones.
@@ -142,12 +207,12 @@ function botonPago(estado, ciclo, hoy, susp, volver, chico = false) {
   return h('button', { type: 'button', class: clase + (chico ? '' : ' btn--primario'), onclick: () => abrirRegistrarPago(ciclo.id, { volver }) }, 'Registrar pago');
 }
 
-// Formulario "Nuevo ciclo". volver(): regresa al detalle.
-export function abrirNuevoCiclo(alumno, volver) {
+// Formulario "Nuevo ciclo" (o "Editar ciclo" si recibe ciclo). volver(): regresa al detalle.
+export function abrirNuevoCiclo(alumno, volver, ciclo = null) {
   const estado = storage.obtener();
   const hoy = fechaLocal();
   const susp = suspendidosDe(estado);
-  const sugerido = inicioSugerido(estado, alumno.id, hoy, proximoJueves(hoy));
+  const sugerido = ciclo ? ciclo.fechaInicio : inicioSugerido(estado, alumno.id, hoy, proximoJueves(hoy));
   const opciones = [];
   for (let f = sumarDias(sugerido, -28); f <= sumarDias(sugerido, 84); f = sumarDias(f, 7)) {
     opciones.push(h('option', { value: f, selected: f === sugerido }, fechaLarga(f) + (susp.has(f) ? ' (suspendido)' : '')));
@@ -157,7 +222,7 @@ export function abrirNuevoCiclo(alumno, volver) {
     h('fieldset', { class: 'opciones' },
       h('legend', {}, 'Tipo'),
       Object.entries(TIPOS).map(([tipo, def], i) => h('label', { class: 'opcion' },
-        h('input', { type: 'radio', name: 'tipo', value: tipo, checked: i === 0 }),
+        h('input', { type: 'radio', name: 'tipo', value: tipo, checked: ciclo ? tipo === ciclo.tipo : i === 0 }),
         h('span', { class: 'opcion__texto' }, def.nombre),
         h('span', { class: 'opcion__precio' }, precioTexto(estado.config[def.precio]))
       ))
@@ -169,7 +234,7 @@ export function abrirNuevoCiclo(alumno, volver) {
     error,
     h('div', { class: 'acciones' },
       h('button', { type: 'button', class: 'btn', onclick: volver }, 'Cancelar'),
-      h('button', { type: 'submit', class: 'btn btn--primario' }, 'Crear ciclo')
+      h('button', { type: 'submit', class: 'btn btn--primario' }, ciclo ? 'Guardar cambios' : 'Crear ciclo')
     )
   );
   form.addEventListener('submit', (e) => {
@@ -177,12 +242,17 @@ export function abrirNuevoCiclo(alumno, volver) {
     const tipo = form.querySelector('input[name="tipo"]:checked').value;
     const fechaInicio = form.querySelector('#f-inicio').value;
     try {
-      storage.actualizar((est) => crearCiclo(est, { alumnoId: alumno.id, tipo, fechaInicio }));
-      toast(`${TIPOS[tipo].nombre} creado para ${alumno.nombre}.`);
+      if (ciclo) {
+        storage.actualizar((est) => editarCiclo(est, ciclo.id, { tipo, fechaInicio }));
+        toast('Ciclo actualizado.');
+      } else {
+        storage.actualizar((est) => crearCiclo(est, { alumnoId: alumno.id, tipo, fechaInicio }));
+        toast(`${TIPOS[tipo].nombre} creado para ${alumno.nombre}.`);
+      }
       volver();
     } catch (err) {
       error.textContent = err.message;
     }
   });
-  mostrarHoja(tituloHoja(`Nuevo ciclo · ${alumno.nombre}`), form);
+  mostrarHoja(tituloHoja(`${ciclo ? 'Editar ciclo' : 'Nuevo ciclo'} · ${alumno.nombre}`), form);
 }
