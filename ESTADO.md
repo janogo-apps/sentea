@@ -10,6 +10,7 @@ pendientes:
   - En el iPhone (F6), editar un ciclo sin pago y eliminar otro (ver «Primero anula el pago» en uno pagado)
   - En el iPhone (F6.1), revisar «Clases del jueves» en Hoy, «Lleva N de 4» en el detalle y los colores de los jueves (tocar un J para ver la nota)
   - En el iPhone (F6.2), el jueves 10-dic antes y después de las 19:00, ver que «Lleva N de 4» sube al volver a la app
+  - En el iPhone (F6.3), en la ficha de un alumno tocar un jueves y marcar Confirmado, Justificado (el ciclo se alarga) y Quitar marca
   - v2, mensaje de cobro por WhatsApp
   - v2, notas por alumno
   - v2, lista de espera
@@ -30,3 +31,4 @@ pendientes:
 - 2026-12-08 — F6: editar ciclos (tipo y jueves de inicio, solo sin pago ni asistencias) y eliminarlos (solo sin pago; borra sus asistencias y recuperaciones), con la cascada sobre los ciclos siguientes; cache sentea-v8.
 - 2026-12-08 — F6.1: Hoy aclara el jueves del número de clase («Clases del jueves DD-mmm»); el detalle y la lista muestran «Lleva N de M» (clases consumidas hasta hoy); jueves del ciclo con color por estado, marca (✓ ✗ J) y leyenda; cache sentea-v9.
 - 2026-12-08 — F6.2: «Lleva N de M» cuenta el jueves de la clase solo desde la hora de la clase (config.horaClase, 19:00); se recalcula al abrir o volver a la app; cache sentea-v10.
+- 2026-12-08 — F6.3: marcar la asistencia desde la ficha del alumno tocando el jueves (Confirmado, No asiste, Justificado con nota, Quitar marca), con la misma hoja de justificado que Hoy; chips tocables de 44 px; cache sentea-v11.
