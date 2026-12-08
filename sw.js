@@ -1,5 +1,5 @@
 // Subir CACHE_VERSION cada vez que cambie un archivo del shell.
-const CACHE_VERSION = 'sentea-v9';
+const CACHE_VERSION = 'sentea-v10';
 const SHELL = [
   './',
   './index.html',

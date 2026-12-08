@@ -15,6 +15,8 @@ export function iniciarAlumnos() {
   $('btn-agregar').addEventListener('click', () => abrirFormulario());
   $('chk-inactivos').addEventListener('change', render);
   document.addEventListener('sentea:cambio', render);
+  // Al volver a la app se recalcula (p. ej., «Lleva N de 4» después de las 19:00 del jueves). Sin temporizadores.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
 
   if (new URLSearchParams(location.search).get('demo') === '1') {
     const btn = $('btn-demo');

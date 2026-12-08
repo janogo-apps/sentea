@@ -5,7 +5,7 @@ import { crearEstadoVacio, migrar, serializar, deserializar, SCHEMA_VERSION } fr
 test('estado vacío tiene el esquema v2 con config por defecto', () => {
   const e = crearEstadoVacio();
   assert.equal(e.schemaVersion, 2);
-  assert.deepEqual(e.config, { precioCiclo: 34000, precioSuelta: 10000, precioPrueba: 0 });
+  assert.deepEqual(e.config, { precioCiclo: 34000, precioSuelta: 10000, precioPrueba: 0, horaClase: '19:00' });
   assert.deepEqual(e.meta, { ultimoRespaldo: null, pruebaGratisMigrada: true });
   for (const k of ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos']) assert.deepEqual(e[k], []);
   assert.equal('reservasPrueba' in e, false);

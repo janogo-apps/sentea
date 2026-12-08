@@ -5,7 +5,8 @@ export const SCHEMA_VERSION = 2;
 export const CONFIG_POR_DEFECTO = Object.freeze({
   precioCiclo: 34000,
   precioSuelta: 10000,
-  precioPrueba: 0 // clase de prueba gratis
+  precioPrueba: 0, // clase de prueba gratis
+  horaClase: '19:00' // desde esta hora, el jueves de la clase cuenta como consumido
 });
 
 const COLECCIONES = ['alumnos', 'ciclos', 'sesiones', 'asistencias', 'pagos'];

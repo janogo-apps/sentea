@@ -19,9 +19,10 @@ const MARCA = { confirmado: '✓', no_asiste: '✗', justificado: 'J' };
 const NOMBRE_ESTADO = { confirmado: 'confirmado', no_asiste: 'no asiste', justificado: 'justificado', sin_confirmar: 'sin confirmar', suspendido: 'suspendido' };
 
 // "Lleva N de M" (ciclo de 4) o el tipo (clase suelta o de prueba).
-function progresoTexto(estado, ciclo, hoy) {
+// ahora: Date (cuenta la hora de la clase del jueves de hoy).
+function progresoTexto(estado, ciclo, ahora = new Date()) {
   if (ciclo.tipo !== 'ciclo4') return etiquetaClase(ciclo);
-  const { consumidas, total } = clasesConsumidas(estado, ciclo.id, hoy);
+  const { consumidas, total } = clasesConsumidas(estado, ciclo.id, ahora);
   return `Lleva ${consumidas} de ${total}`;
 }
 const precioTexto = (n) => (n === 0 ? 'Gratis' : formatearMonto(n));
@@ -33,7 +34,7 @@ export function etiquetaLista(estado, alumnoId, hoy) {
   const r = resumenCiclo(estado, alumnoId, hoy);
   if (!r) return 'Sin ciclo';
   if (r.tipo === 'proximo') return `Empieza ${diaMesCorto(r.inicio)}`;
-  return progresoTexto(estado, r.ciclo, hoy);
+  return progresoTexto(estado, r.ciclo);
 }
 
 // Nodos para el detalle del alumno. volver(): reabre el detalle.
@@ -48,7 +49,7 @@ export function seccionCiclos(alumno, { volver } = {}) {
     const c = r.ciclo;
     const titulo = r.tipo === 'vigente' ? 'Ciclo actual' : 'Próximo ciclo';
     const detalle = r.tipo === 'vigente'
-      ? (c.tipo === 'ciclo4' ? `${TIPOS[c.tipo].nombre} · ${progresoTexto(estado, c, hoy)}` : `${TIPOS[c.tipo].nombre} · jueves ${diaMesCorto(r.inicio ?? c.fechaInicio)}`)
+      ? (c.tipo === 'ciclo4' ? `${TIPOS[c.tipo].nombre} · ${progresoTexto(estado, c)}` : `${TIPOS[c.tipo].nombre} · jueves ${diaMesCorto(r.inicio ?? c.fechaInicio)}`)
       : `${TIPOS[c.tipo].nombre} · Empieza el jueves ${diaMesCorto(r.inicio)}`;
     nodos.push(h('section', { class: 'bloque' },
       h('h3', {}, titulo),
